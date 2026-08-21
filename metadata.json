@@ -1,0 +1,6 @@
+{
+  "name": "Number Quest",
+  "description": "An animated number guessing adventure game featuring 10,000 procedural levels, dynamic world biomes, lives & hearts system, star ratings, combo streaks, hints, sound synthesizers, achievements, rewards, and leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
