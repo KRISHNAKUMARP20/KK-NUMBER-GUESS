@@ -1,12 +1,13 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Play } from 'lucide-react';
+import { Download, Play } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
 interface LobbyViewProps {
   profile: PlayerProfile;
   onPlayCurrentLevel: () => void;
+  onInstall?: () => void;
 }
 
 const TITLE_LINE_1 = ['K', 'K'];
@@ -24,6 +25,7 @@ const FLOAT_SYMBOLS = [
 export const LobbyView: React.FC<LobbyViewProps> = ({
   profile,
   onPlayCurrentLevel,
+  onInstall,
 }) => {
   const hasProgress = profile.highestLevelUnlocked > 1;
   let letterIndex = 0;
@@ -138,6 +140,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           ? `Resuming at Level ${profile.highestLevelUnlocked} — your progress is saved`
           : `Level ${profile.highestLevelUnlocked} / 10,000`}
       </motion.span>
+
+        {onInstall && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.55 }}
+            onClick={onInstall}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition hover:bg-white/10 hover:text-white"
+            title="Install KK Guess Number"
+          >
+            <Download className="h-4 w-4" />
+            Install app
+          </motion.button>
+        )}
     </div>
   );
 };

@@ -19,6 +19,23 @@ export default function App() {
   const [activeLevel, setActiveLevel] = useState<number>(1);
   const [levelConfig, setLevelConfig] = useState<LevelConfig>(() => generateLevelConfig(1));
   const [gameKey, setGameKey] = useState<number>(0);
+  const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
+
+  useEffect(() => {
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt || !('prompt' in installPrompt)) return;
+    await (installPrompt as Event & { prompt: () => Promise<void> }).prompt();
+    setInstallPrompt(null);
+  };
 
   // Persist profile
   useEffect(() => {
@@ -80,7 +97,7 @@ export default function App() {
               exit={{ opacity: 0, y: -10 }}
               className="w-full"
             >
-              <LobbyView profile={profile} onPlayCurrentLevel={handleEnter} />
+              <LobbyView profile={profile} onPlayCurrentLevel={handleEnter} onInstall={installPrompt ? handleInstall : undefined} />
             </motion.div>
           )}
 

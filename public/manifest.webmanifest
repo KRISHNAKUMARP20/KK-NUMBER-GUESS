@@ -1,0 +1,19 @@
+{
+  "name": "KK Guess Number",
+  "short_name": "KK Number",
+  "description": "Crack the secret number and climb through 10,000 levels.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/kk-number-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
