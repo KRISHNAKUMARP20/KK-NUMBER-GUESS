@@ -1,32 +1,114 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PlayerProfile, LevelConfig } from './types';
-import { loadProfile, saveProfile } from './utils/storage';
+import { loadProfile, saveProfile, DEFAULT_PROFILE } from './utils/storage';
 import { generateLevelConfig } from './utils/levelEngine';
 
 import { ParticleBackground } from './components/ParticleBackground';
 import { LobbyView } from './components/LobbyView';
 import { GameView } from './components/GameView';
+import { NumberGuessMenu } from './components/NumberGuessMenu';
+import { MathsAcademy } from './components/MathsAcademy';
+import { BrainGames } from './components/BrainGames';
+import { DailyChallenge } from './components/DailyChallenge';
+import { ProgressView } from './components/ProgressView';
+import { AchievementsView } from './components/AchievementsView';
+import { ProfileView } from './components/ProfileView';
+import { SettingsView } from './components/SettingsView';
+import { ParentModeView } from './components/ParentModeView';
+import { AdminModeView } from './components/AdminModeView';
+import { soundFx } from './utils/audio';
+import { detectBrowser } from './utils/browser';
+import { Shield, Lock, Laptop, Instagram, Linkedin, Github, Mail } from 'lucide-react';
+import { syncProfileToSupabase, loadProfileFromSupabase } from './utils/supabaseClient';
+
+type ActivePage =
+  | 'home'
+  | 'lobby'
+  | 'number-guess'
+  | 'number-guess-game'
+  | 'maths'
+  | 'brain'
+  | 'daily'
+  | 'achievements'
+  | 'progress'
+  | 'profile'
+  | 'parent'
+  | 'settings'
+  | 'admin';
 
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfile>(loadProfile);
-  const [page, setPage] = useState<'home' | 'game'>('home');
-  const [activeLevel, setActiveLevel] = useState<number>(1);
-  const [levelConfig, setLevelConfig] = useState<LevelConfig>(() => generateLevelConfig(1));
+  const [page, setPage] = useState<ActivePage>('home');
+  const [activeLevelConfig, setActiveLevelConfig] = useState<LevelConfig | null>(null);
   const [gameKey, setGameKey] = useState<number>(0);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
 
+  // Browser restriction bypass state
+  const [tempBypassBrowserBlock, setTempBypassBrowserBlock] = useState<boolean>(false);
+  const [pinInput, setPinInput] = useState<string>('');
+  const [pinError, setPinError] = useState<boolean>(false);
+
+  // Landing page verification inputs
+  const [welcomeName, setWelcomeName] = useState<string>('');
+  const [welcomeDob, setWelcomeDob] = useState<string>('');
+
+  useEffect(() => {
+    if (profile) {
+      setWelcomeName(profile.name || '');
+      setWelcomeDob(profile.dateOfBirth || '');
+    }
+  }, [profile]);
+
+  const handleLandingSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!welcomeName.trim()) return;
+    soundFx.playCorrect();
+    setProfile(prev => ({
+      ...prev,
+      name: welcomeName,
+      dateOfBirth: welcomeDob,
+    }));
+    setPage('lobby');
+  };
+
+  const currentBrowser = detectBrowser();
+  const isBrowserBlocked =
+    !!profile.restrictedBrowserAccess &&
+    !!profile.allowedBrowsers &&
+    !profile.allowedBrowsers.includes(currentBrowser) &&
+    !tempBypassBrowserBlock;
+
+  // Initialize Sound Engine configuration on startup
+  useEffect(() => {
+    soundFx.configure(profile.soundEnabled, 0.8, profile.musicEnabled, 0.4);
+    if (profile.musicEnabled) {
+      soundFx.startAmbientBgm();
+    }
+  }, []);
+
+  // Load profile from Supabase on startup
+  useEffect(() => {
+    async function loadCloudProfile() {
+      if (profile.id) {
+        const cloud = await loadProfileFromSupabase(profile.id);
+        if (cloud) {
+          setProfile(prev => ({
+            ...prev,
+            ...cloud,
+          }));
+        }
+      }
+    }
+    loadCloudProfile();
+  }, []);
+
+  // Listen for installation event
   useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event);
     };
-
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
     return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
   }, []);
@@ -37,88 +119,531 @@ export default function App() {
     setInstallPrompt(null);
   };
 
-  // Persist profile
+  // Auto-save changes in the profile to LocalStorage and sync to Supabase
   useEffect(() => {
     saveProfile(profile);
+    syncProfileToSupabase(profile);
   }, [profile]);
 
-  // ENTER → start current level with a fresh mystery number
-  const handleEnter = () => {
-    const lvl = profile.highestLevelUnlocked;
-    setActiveLevel(lvl);
-    setLevelConfig(generateLevelConfig(lvl));
+  // Launch Number Guess game with custom configs
+  const handleLaunchGuessGame = (config: LevelConfig) => {
+    setActiveLevelConfig(config);
     setGameKey(k => k + 1);
-    setPage('game');
+    setPage('number-guess-game');
   };
 
-  // Record win/loss: unlock next level sequentially
+  // Record Number Guess win/loss, update XP & unlock levels
   const handleResult = (won: boolean) => {
-    setProfile(prev => ({
-      ...prev,
-      wins: prev.wins + (won ? 1 : 0),
-      losses: prev.losses + (won ? 0 : 1),
-      highestLevelUnlocked:
-        won && activeLevel === prev.highestLevelUnlocked
-          ? Math.min(10000, prev.highestLevelUnlocked + 1)
-          : prev.highestLevelUnlocked,
-    }));
+    setProfile(prev => {
+      const nextWins = prev.wins + (won ? 1 : 0);
+      const nextLosses = prev.losses + (won ? 0 : 1);
+      
+      let nextHighest = prev.highestLevelUnlocked;
+      if (won && activeLevelConfig && activeLevelConfig.levelNumber === prev.highestLevelUnlocked) {
+        nextHighest = Math.min(10000, prev.highestLevelUnlocked + 1);
+      }
+
+      // Gamification rewards on winning a number guess
+      let xpEarned = won ? 50 : 10;
+      let coinsEarned = won ? 15 : 2;
+      let starsEarned = won ? 2 : 0;
+
+      let nextXp = prev.xp + xpEarned;
+      let nextLevel = prev.level;
+      const xpNeeded = nextLevel * 100;
+      if (nextXp >= xpNeeded) {
+        nextXp -= xpNeeded;
+        nextLevel += 1;
+        setTimeout(() => soundFx.playCorrect(), 800);
+      }
+
+      return {
+        ...prev,
+        wins: nextWins,
+        losses: nextLosses,
+        highestLevelUnlocked: nextHighest,
+        xp: nextXp,
+        level: nextLevel,
+        coins: prev.coins + coinsEarned,
+        stars: prev.stars + starsEarned,
+        progress: {
+          ...prev.progress,
+          totalQuestionsSolved: prev.progress.totalQuestionsSolved + 1,
+          correctAnswers: prev.progress.correctAnswers + (won ? 1 : 0),
+          wrongAnswers: prev.progress.wrongAnswers + (won ? 0 : 1),
+        },
+      };
+    });
   };
 
   const handleNextLevel = () => {
-    const next = Math.min(10000, activeLevel + 1);
-    setActiveLevel(next);
-    setLevelConfig(generateLevelConfig(next));
+    if (!activeLevelConfig) return;
+    const nextLvl = Math.min(10000, activeLevelConfig.levelNumber + 1);
+    const nextConfig = generateLevelConfig(nextLvl);
+    setActiveLevelConfig(nextConfig);
     setGameKey(k => k + 1);
   };
 
   const handleRetry = () => {
-    // Fresh mystery number for the same level
-    setLevelConfig(generateLevelConfig(activeLevel));
+    if (!activeLevelConfig) return;
+    const freshConfig = activeLevelConfig.levelNumber > 0 
+      ? generateLevelConfig(activeLevelConfig.levelNumber)
+      : {
+          ...activeLevelConfig,
+          targetNumber: Math.floor(Math.random() * (activeLevelConfig.maxRange - activeLevelConfig.minRange + 1)) + activeLevelConfig.minRange
+        };
+    setActiveLevelConfig(freshConfig);
     setGameKey(k => k + 1);
   };
 
-  return (
-    <div className="relative min-h-screen bg-[#05070A] text-slate-100 flex flex-col font-sans overflow-x-hidden selection:bg-blue-600 selection:text-white">
-      {/* Ambient glow */}
-      <div className="fixed top-[-10%] left-[-10%] w-[45%] h-[45%] bg-blue-600/15 rounded-full blur-[130px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-purple-600/15 rounded-full blur-[160px] pointer-events-none z-0" />
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#05070A_80%)] pointer-events-none z-0" />
+  // Add rewards earned in Academy and Brain games
+  const handleAddRewards = (coins: number, stars: number, xp: number, topic: string, correct: boolean) => {
+    setProfile(prev => {
+      let nextXp = prev.xp + xp;
+      let nextLevel = prev.level;
+      const xpNeeded = nextLevel * 100;
+      if (nextXp >= xpNeeded) {
+        nextXp -= xpNeeded;
+        nextLevel += 1;
+        setTimeout(() => soundFx.playCorrect(), 500);
+      }
 
-      {/* Floating particle canvas */}
+      // Deep copy subjectStats
+      const nextSubjectStats = { ...prev.progress.subjectStats };
+      if (!nextSubjectStats[topic]) {
+        nextSubjectStats[topic] = { solved: 0, correct: 0, totalTimeSeconds: 0 };
+      }
+      nextSubjectStats[topic].solved += 1;
+      nextSubjectStats[topic].correct += correct ? 1 : 0;
+      nextSubjectStats[topic].totalTimeSeconds += 5; // simulated speed average
+
+      return {
+        ...prev,
+        coins: prev.coins + coins,
+        stars: prev.stars + stars,
+        xp: nextXp,
+        level: nextLevel,
+        progress: {
+          ...prev.progress,
+          totalQuestionsSolved: prev.progress.totalQuestionsSolved + 1,
+          correctAnswers: prev.progress.correctAnswers + (correct ? 1 : 0),
+          wrongAnswers: prev.progress.wrongAnswers + (correct ? 0 : 1),
+          subjectStats: nextSubjectStats,
+        },
+      };
+    });
+  };
+
+  // Daily Streak extension handler
+  const handleCompleteDailyChallenge = (streakInc: boolean) => {
+    const today = new Date().toISOString().split('T')[0];
+    setProfile(prev => {
+      let nextStreak = prev.streak;
+      if (prev.lastPlayedDate !== today) {
+        // If they played yesterday, increment. If not, reset/set to 1.
+        if (prev.lastPlayedDate) {
+          const last = new Date(prev.lastPlayedDate);
+          const current = new Date(today);
+          const diffDays = Math.ceil((current.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
+          nextStreak = diffDays === 1 ? prev.streak + 1 : 1;
+        } else {
+          nextStreak = 1;
+        }
+      }
+
+      let nextXp = prev.xp + 100;
+      let nextLevel = prev.level;
+      const xpNeeded = nextLevel * 100;
+      if (nextXp >= xpNeeded) {
+        nextXp -= xpNeeded;
+        nextLevel += 1;
+      }
+
+      return {
+        ...prev,
+        coins: prev.coins + 50,
+        stars: prev.stars + 5,
+        xp: nextXp,
+        level: nextLevel,
+        streak: nextStreak,
+        lastPlayedDate: today,
+      };
+    });
+  };
+
+  // Update profile mascot & nickname
+  const handleUpdateProfile = (name: string, avatar: string, dateOfBirth?: string) => {
+    setProfile(prev => ({ ...prev, name, avatar, dateOfBirth: dateOfBirth ?? prev.dateOfBirth }));
+  };
+
+  // Reset profile completely
+  const handleResetData = () => {
+    setProfile(DEFAULT_PROFILE);
+    setPage('home');
+  };
+
+  return (
+    <div className={`relative min-h-screen flex flex-col font-sans overflow-x-hidden select-none transition-colors duration-300 ${
+      profile.darkMode ? 'bg-[#05070A] text-slate-100 theme-dark' : 'bg-slate-50 text-slate-900 theme-light'
+    }`}>
+      {/* Ambient backgrounds */}
+      <div className="fixed top-[-10%] left-[-10%] w-[45%] h-[45%] bg-blue-600/10 rounded-full blur-[130px] pointer-events-none z-0" />
+      <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-purple-600/10 rounded-full blur-[160px] pointer-events-none z-0" />
+
+      {/* Floating stars particle field */}
       <ParticleBackground />
 
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full">
-        <AnimatePresence mode="wait">
-          {page === 'home' && (
-            <motion.div
-              key="home"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="w-full"
-            >
-              <LobbyView profile={profile} onPlayCurrentLevel={handleEnter} onInstall={installPrompt ? handleInstall : undefined} />
-            </motion.div>
-          )}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full py-4">
+        {isBrowserBlocked ? (
+          <motion.div
+            key="blocked"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-md mx-auto px-4 py-8"
+          >
+            <div className="p-8 rounded-3xl bg-slate-900 border border-rose-500/20 text-center flex flex-col gap-6 shadow-2xl animate-pulse-slow">
+              <div>
+                <Shield className="w-16 h-16 mx-auto text-rose-500 mb-4 animate-bounce" />
+                <h2 className="text-2xl font-black text-white">Browser Blocked</h2>
+                <p className="text-sm text-slate-400 mt-2">
+                  Access to this app via <span className="font-extrabold text-indigo-400">{currentBrowser}</span> is restricted by Parent Controls.
+                </p>
+              </div>
 
-          {page === 'game' && (
-            <motion.div
-              key={`game-${activeLevel}-${gameKey}`}
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              className="w-full"
-            >
-              <GameView
-                levelConfig={levelConfig}
-                onResult={handleResult}
-                onNextLevel={handleNextLevel}
-                onRetry={handleRetry}
-                onHome={() => setPage('home')}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <div className="flex flex-col gap-4 border-t border-white/5 pt-6">
+                <span className="text-xs font-black text-rose-400 uppercase tracking-widest">Parent Override</span>
+                <input
+                  type="password"
+                  maxLength={4}
+                  value={pinInput}
+                  onChange={e => setPinInput(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Enter Parent PIN"
+                  className={`w-full max-w-[180px] mx-auto px-4 py-3 rounded-2xl bg-black border text-white font-mono font-bold text-center text-xl focus:outline-none ${
+                    pinError ? 'border-rose-500 animate-shake' : 'border-white/10 focus:border-rose-500'
+                  }`}
+                />
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    if (pinInput === profile.parentPin) {
+                      soundFx.playCorrect();
+                      setTempBypassBrowserBlock(true);
+                      setPinError(false);
+                      setPinInput('');
+                    } else {
+                      soundFx.playHeartLoss();
+                      setPinError(true);
+                      setPinInput('');
+                      setTimeout(() => setPinError(false), 800);
+                    }
+                  }}
+                  className="w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-widest cursor-pointer shadow-lg shadow-rose-900/20"
+                >
+                  Unlock App
+                </motion.button>
+              </div>
+            </div>
+          </motion.div>
+        ) : (
+          <AnimatePresence mode="wait">
+            {page === 'home' && (
+              <motion.div
+                key="home"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-md mx-auto px-4 py-8"
+              >
+                <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 shadow-2xl flex flex-col gap-6">
+                  <div className="text-center">
+                    <h1 className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">
+                      KK WEB
+                    </h1>
+                  </div>
+
+                  <form onSubmit={handleLandingSubmit} className="flex flex-col gap-5 border-t border-white/5 pt-6">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                        Student Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={welcomeName}
+                        onChange={e => setWelcomeName(e.target.value)}
+                        placeholder="Enter your name"
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:outline-none focus:border-indigo-500 font-bold"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                        Date of Birth
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={welcomeDob}
+                        onChange={e => setWelcomeDob(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:outline-none focus:border-indigo-500 font-bold cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-500/10 text-xs font-bold text-slate-300 flex items-center justify-between mt-1">
+                      <span>Accessing via browser:</span>
+                      <span className="text-indigo-400 font-extrabold flex items-center gap-1">
+                        <Laptop className="w-3.5 h-3.5" /> {currentBrowser}
+                      </span>
+                    </div>
+
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      type="submit"
+                      className="w-full py-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-indigo-900/20"
+                    >
+                      Enter Academy
+                    </motion.button>
+                  </form>
+
+                  {/* Social Links Row */}
+                  <div className="flex justify-center items-center gap-4 border-t border-white/5 pt-5 mt-1">
+                    <a
+                      href="https://www.instagram.com/_kxixh"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-white/5 hover:bg-indigo-600/15 border border-white/10 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition"
+                      title="Instagram"
+                    >
+                      <Instagram className="w-4 h-4" />
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/in/pkrishnakumar-kk/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-white/5 hover:bg-indigo-600/15 border border-white/10 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition"
+                      title="LinkedIn"
+                    >
+                      <Linkedin className="w-4 h-4" />
+                    </a>
+                    <a
+                      href="https://github.com/KRISHNAKUMARP20"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-white/5 hover:bg-indigo-600/15 border border-white/10 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition"
+                      title="GitHub"
+                    >
+                      <Github className="w-4 h-4" />
+                    </a>
+                    <a
+                      href="mailto:kk6308608@gmail.com"
+                      className="p-2.5 rounded-xl bg-white/5 hover:bg-indigo-600/15 border border-white/10 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition"
+                      title="Email"
+                    >
+                      <Mail className="w-4 h-4" />
+                    </a>
+                  </div>
+
+                  {/* Admin Portal Entry Link */}
+                  <div className="flex justify-center border-t border-white/5 pt-4 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick(500);
+                        setPage('admin');
+                      }}
+                      className="text-xs font-black text-indigo-400 hover:text-indigo-300 transition uppercase tracking-wider cursor-pointer flex items-center gap-1.5"
+                    >
+                      🛠️ Admin Portal
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {page === 'lobby' && (
+              <motion.div
+                key="lobby"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="w-full"
+              >
+                <LobbyView
+                  profile={profile}
+                  onSelectPage={setPage}
+                  onInstall={installPrompt ? handleInstall : undefined}
+                />
+              </motion.div>
+            )}
+
+            {page === 'number-guess' && (
+              <motion.div
+                key="number-guess"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="w-full"
+              >
+                <NumberGuessMenu
+                  highestLevel={profile.highestLevelUnlocked}
+                  onStartGame={handleLaunchGuessGame}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'number-guess-game' && activeLevelConfig && (
+              <motion.div
+                key={`game-${activeLevelConfig.levelNumber}-${gameKey}`}
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <GameView
+                  levelConfig={activeLevelConfig}
+                  onResult={handleResult}
+                  onNextLevel={handleNextLevel}
+                  onRetry={handleRetry}
+                  onHome={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'maths' && (
+              <motion.div
+                key="maths"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full"
+              >
+                <MathsAcademy
+                  onAddRewards={handleAddRewards}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'brain' && (
+              <motion.div
+                key="brain"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full"
+              >
+                <BrainGames
+                  onAddRewards={handleAddRewards}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'daily' && (
+              <motion.div
+                key="daily"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <DailyChallenge
+                  currentStreak={profile.streak}
+                  onCompleteDaily={handleCompleteDailyChallenge}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'progress' && (
+              <motion.div
+                key="progress"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full"
+              >
+                <ProgressView
+                  stats={profile.progress}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'achievements' && (
+              <motion.div
+                key="achievements"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full"
+              >
+                <AchievementsView
+                  profile={profile}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'profile' && (
+              <motion.div
+                key="profile"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <ProfileView
+                  profile={profile}
+                  onUpdateProfile={handleUpdateProfile}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'parent' && (
+              <motion.div
+                key="parent"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="w-full"
+              >
+                <ParentModeView
+                  profile={profile}
+                  onUpdateLimit={limit => setProfile(p => ({ ...p, screenTimeLimitMinutes: limit }))}
+                  onUpdatePin={pin => setProfile(p => ({ ...p, parentPin: pin }))}
+                  onUpdateParentSettings={settings => setProfile(p => ({ ...p, ...settings }))}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'settings' && (
+              <motion.div
+                key="settings"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <SettingsView
+                  profile={profile}
+                  onUpdateSettings={settings => setProfile(p => ({ ...p, ...settings }))}
+                  onResetData={handleResetData}
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'admin' && (
+              <motion.div
+                key="admin"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <AdminModeView
+                  onBack={() => setPage('home')}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        )}
       </main>
     </div>
   );
