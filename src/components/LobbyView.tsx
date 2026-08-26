@@ -1,160 +1,189 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Download, Play } from 'lucide-react';
+import { Download, Target, Star, Coins, User, BarChart2, Shield, Settings, Brain, Award, Calendar } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
 interface LobbyViewProps {
   profile: PlayerProfile;
-  onPlayCurrentLevel: () => void;
+  onSelectPage: (page: 'number-guess' | 'maths' | 'brain' | 'daily' | 'achievements' | 'progress' | 'profile' | 'parent' | 'settings') => void;
   onInstall?: () => void;
 }
 
-const TITLE_LINE_1 = ['K', 'K'];
-const TITLE_LINE_2 = ['G', 'U', 'E', 'S', 'S', ' ', 'N', 'U', 'M', 'B', 'E', 'R'];
-
-const FLOAT_SYMBOLS = [
-  { char: '?', x: '8%', y: '18%', size: 'text-4xl', delay: 0 },
-  { char: '7', x: '88%', y: '14%', size: 'text-3xl', delay: 0.8 },
-  { char: '÷', x: '12%', y: '72%', size: 'text-3xl', delay: 1.6 },
-  { char: '3', x: '90%', y: '68%', size: 'text-4xl', delay: 0.4 },
-  { char: '×', x: '78%', y: '38%', size: 'text-2xl', delay: 2.2 },
-  { char: '5', x: '20%', y: '40%', size: 'text-2xl', delay: 1.2 },
-];
-
 export const LobbyView: React.FC<LobbyViewProps> = ({
   profile,
-  onPlayCurrentLevel,
+  onSelectPage,
   onInstall,
 }) => {
-  const hasProgress = profile.highestLevelUnlocked > 1;
-  let letterIndex = 0;
+  const launchPage = (pageName: Parameters<LobbyViewProps['onSelectPage']>[0]) => {
+    soundFx.playClick(600);
+    onSelectPage(pageName);
+  };
 
-  const renderLetters = (letters: string[], extraClass: string) =>
-    letters.map((ch, i) => {
-      if (ch === ' ') return <span key={`sp-${i}`} className="inline-block w-4 sm:w-6" />;
-      letterIndex += 1;
-      return (
-        <motion.span
-          key={`${extraClass}-${i}`}
-          initial={{ opacity: 0, y: 34, rotateX: -90 }}
-          animate={{ opacity: 1, y: 0, rotateX: 0 }}
-          transition={{ delay: 0.08 * letterIndex, type: 'spring', stiffness: 240, damping: 18 }}
-          className={`inline-block ${extraClass}`}
-        >
-          {ch}
-        </motion.span>
-      );
-    });
+  const CARD_ITEMS = [
+    {
+      id: 'number-guess' as const,
+      title: 'Number Guess',
+      desc: 'Guess the hidden code!',
+      icon: <Target className="w-8 h-8 text-blue-400" />,
+      color: 'from-blue-600/20 to-blue-900/30 border-blue-500/20 hover:border-blue-400',
+    },
+    {
+      id: 'maths' as const,
+      title: 'Maths Academy',
+      desc: 'Quizzes on 20+ topics!',
+      icon: <Award className="w-8 h-8 text-emerald-400" />,
+      color: 'from-emerald-600/20 to-emerald-900/30 border-emerald-500/20 hover:border-emerald-400',
+    },
+    {
+      id: 'brain' as const,
+      title: 'Brain Games',
+      desc: 'Cognitive memory, sequence tests',
+      icon: <Brain className="w-8 h-8 text-purple-400" />,
+      color: 'from-purple-600/20 to-purple-900/30 border-purple-500/20 hover:border-purple-400',
+    },
+    {
+      id: 'daily' as const,
+      title: 'Daily Challenge',
+      desc: 'Earn special gold badges!',
+      icon: <Calendar className="w-8 h-8 text-amber-400" />,
+      color: 'from-amber-600/20 to-amber-900/30 border-amber-500/20 hover:border-amber-400',
+    },
+    {
+      id: 'progress' as const,
+      title: 'Overall Progress',
+      desc: 'Accuracy, speed & reports',
+      icon: <BarChart2 className="w-8 h-8 text-indigo-400" />,
+      color: 'from-indigo-600/20 to-indigo-900/30 border-indigo-500/20 hover:border-indigo-400',
+    },
+    {
+      id: 'achievements' as const,
+      title: 'Achievements',
+      desc: 'Badges & trophy cabinet',
+      icon: <Award className="w-8 h-8 text-yellow-400" />,
+      color: 'from-yellow-600/20 to-yellow-900/30 border-yellow-500/20 hover:border-yellow-400',
+    },
+    {
+      id: 'profile' as const,
+      title: 'Mascot Profile',
+      desc: 'Select nickname & mascot',
+      icon: <User className="w-8 h-8 text-teal-400" />,
+      color: 'from-teal-600/20 to-teal-900/30 border-teal-500/20 hover:border-teal-400',
+    },
+    {
+      id: 'parent' as const,
+      title: 'Parent Mode',
+      desc: 'Analytics & screen limits',
+      icon: <Shield className="w-8 h-8 text-rose-400" />,
+      color: 'from-rose-600/20 to-rose-900/30 border-rose-500/20 hover:border-rose-400',
+    },
+    {
+      id: 'settings' as const,
+      title: 'App Settings',
+      desc: 'Sound & language options',
+      icon: <Settings className="w-8 h-8 text-slate-400" />,
+      color: 'from-slate-600/20 to-slate-900/30 border-slate-500/20 hover:border-slate-400',
+    },
+  ];
 
   return (
-    <div className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-20 flex flex-col items-center justify-center text-center gap-8 min-h-[75vh]">
-      {/* Floating math symbols */}
-      {FLOAT_SYMBOLS.map((s, i) => (
-        <motion.span
-          key={i}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.35, 0.15, 0.35], y: [0, -18, 0], rotate: [0, 10, -8, 0] }}
-          transition={{ duration: 6 + i, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
-          className={`absolute ${s.size} font-black font-mono text-indigo-400/40 pointer-events-none select-none`}
-          style={{ left: s.x, top: s.y }}
+    <div className="w-full max-w-4xl mx-auto px-4 py-8 flex flex-col gap-6">
+      
+      {/* App Branding Title */}
+      <div className="text-center py-2">
+        <motion.h1
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-4xl sm:text-5xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 select-none drop-shadow-md"
         >
-          {s.char}
-        </motion.span>
-      ))}
+          🧠 MINDQUEST ACADEMY
+        </motion.h1>
+        <p className="text-slate-400 text-xs sm:text-sm font-bold uppercase tracking-widest mt-1">
+          Interactive Math & Logic Challenges for Kids
+        </p>
+      </div>
 
-      {/* Title */}
+      {/* Top Profile Summary Bar */}
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="relative"
+        initial={{ opacity: 0, y: -15 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-3xl bg-slate-950/80 border border-white/10 shadow-xl backdrop-blur-md"
       >
-        <div className="absolute -inset-6 bg-gradient-to-r from-blue-600/30 via-indigo-600/30 to-purple-600/30 blur-3xl rounded-full pointer-events-none animate-pulse" />
-        <h1 className="relative text-5xl sm:text-7xl font-black tracking-tight leading-none [perspective:600px]">
-          <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent drop-shadow-[0_0_25px_rgba(99,102,241,0.45)]">
-            {renderLetters(TITLE_LINE_1, '')}
-          </span>
-          <br />
-          <span className="text-white">{renderLetters(TITLE_LINE_2, '')}</span>
-        </h1>
+        <div className="flex items-center gap-3">
+          <div className="text-3xl p-1 bg-white/5 rounded-full border border-white/10 w-11 h-11 flex items-center justify-center">
+            {profile.avatar}
+          </div>
+          <div>
+            <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5 leading-none">
+              {profile.name}
+            </h3>
+            <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest leading-none">
+              Level {profile.level} Learner
+            </span>
+          </div>
+        </div>
+
+        {/* Currency/Streak tracker */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-yellow-400">
+            <Coins className="w-4 h-4" /> {profile.coins}
+          </div>
+          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-amber-400">
+            <Star className="w-4 h-4 fill-amber-500/10" /> {profile.stars}
+          </div>
+          {profile.streak > 0 && (
+            <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-orange-400">
+              ⚡ {profile.streak}d
+            </div>
+          )}
+        </div>
       </motion.div>
 
-      {/* Description */}
-      <motion.p
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.9, duration: 0.6 }}
-        className="text-sm sm:text-lg text-slate-400 max-w-xl leading-relaxed"
-      >
-        A secret number hides between{' '}
-        <span className="text-blue-300 font-bold font-mono">1</span> and{' '}
-        <span className="text-purple-300 font-bold font-mono">1000</span>. Crack
-        it with pure logic and climb through{' '}
-        <span className="text-white font-bold">10,000 levels</span> of rising
-        difficulty.
-      </motion.p>
-
-      {/* ENTER Button */}
-      <motion.button
-        id="home-enter-btn"
-        initial={{ opacity: 0, y: 16 }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          boxShadow: [
-            '0 0 25px rgba(59,130,246,0.35)',
-            '0 0 55px rgba(139,92,246,0.55)',
-            '0 0 25px rgba(59,130,246,0.35)',
-          ],
-        }}
-        transition={{
-          opacity: { delay: 1.15, duration: 0.6 },
-          y: { delay: 1.15, duration: 0.6 },
-          boxShadow: { repeat: Infinity, duration: 2.2, ease: 'easeInOut' },
-        }}
-        whileHover={{ scale: 1.06, rotate: -1 }}
-        whileTap={{ scale: 0.94, rotate: 1 }}
-        onClick={() => {
-          soundFx.playClick(850);
-          onPlayCurrentLevel();
-        }}
-        className="mt-2 px-16 py-5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 border border-white/15 text-white font-black text-xl sm:text-2xl tracking-[0.25em] uppercase flex items-center gap-3 cursor-pointer shadow-2xl hover:brightness-110"
-      >
-        <motion.span
-          animate={{ x: [0, 4, 0] }}
-          transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
-        >
-          <Play className="w-6 h-6 fill-white" />
-        </motion.span>
-        {hasProgress ? `Continue • Level ${profile.highestLevelUnlocked}` : 'Enter'}
-      </motion.button>
-
-      {/* Subtle current level hint */}
-      <motion.span
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.4 }}
-        className="text-[11px] font-mono uppercase tracking-widest text-slate-500"
-      >
-        {hasProgress
-          ? `Resuming at Level ${profile.highestLevelUnlocked} — your progress is saved`
-          : `Level ${profile.highestLevelUnlocked} / 10,000`}
-      </motion.span>
-
+      {/* Hero Welcome banner */}
+      <div className="relative rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 border border-white/15 p-6 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+        <div>
+          <h2 className="text-2xl font-black text-white leading-tight">Welcome, Explorer!</h2>
+          <p className="text-xs text-indigo-100 max-w-sm mt-1 leading-relaxed">
+            Ready to train your brain? Solve math quests, guess mystery numbers, and collect cool badges!
+          </p>
+        </div>
+        
         {onInstall && (
-          <motion.button
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.55 }}
+          <button
             onClick={onInstall}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition hover:bg-white/10 hover:text-white"
-            title="Install KK Guess Number"
+            className="px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-extrabold text-xs uppercase tracking-widest shadow-lg hover:bg-indigo-50 transition cursor-pointer"
           >
-            <Download className="h-4 w-4" />
-            Install app
-          </motion.button>
+            Install App
+          </button>
         )}
+      </div>
+
+      {/* Main Dash Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {CARD_ITEMS.map((item, idx) => (
+          <motion.div
+            key={item.id}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.05 }}
+            whileHover={{ scale: 1.03, y: -2 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => launchPage(item.id)}
+            className={`p-5 rounded-3xl bg-gradient-to-br border hover:shadow-lg transition cursor-pointer flex flex-col gap-4 relative overflow-hidden group ${item.color}`}
+          >
+            <div className="p-3 bg-black/20 rounded-2xl border border-white/10 w-fit">
+              {item.icon}
+            </div>
+            <div>
+              <h3 className="text-base font-black text-white leading-tight">{item.title}</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">{item.desc}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
     </div>
   );
 };
+export default LobbyView;

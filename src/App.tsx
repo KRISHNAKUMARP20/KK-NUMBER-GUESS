@@ -19,7 +19,7 @@ import { ParentModeView } from './components/ParentModeView';
 import { AdminModeView } from './components/AdminModeView';
 import { soundFx } from './utils/audio';
 import { detectBrowser } from './utils/browser';
-import { Shield, Lock, Laptop, Instagram, Linkedin, Github, Mail } from 'lucide-react';
+import { Shield, Lock, Laptop, Instagram, Linkedin, Github, Mail, Download } from 'lucide-react';
 import { syncProfileToSupabase, loadProfileFromSupabase } from './utils/supabaseClient';
 
 type ActivePage =
@@ -405,6 +405,18 @@ export default function App() {
                     >
                       Enter Academy
                     </motion.button>
+
+                    {installPrompt && (
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        type="button"
+                        onClick={handleInstall}
+                        className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-widest transition cursor-pointer border border-white/10 flex items-center justify-center gap-2"
+                      >
+                        <Download className="w-4 h-4" /> Install App
+                      </motion.button>
+                    )}
                   </form>
 
                   {/* Social Links Row */}

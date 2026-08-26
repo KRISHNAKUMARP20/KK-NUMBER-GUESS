@@ -5,6 +5,7 @@ export interface LevelConfig {
   targetNumber: number;
   maxHearts: number;
   isBoss: boolean;
+  timerSeconds?: number;
 }
 
 export interface GuessRecord {
@@ -12,8 +13,54 @@ export interface GuessRecord {
   feedback: 'HIGH' | 'LOW' | 'CORRECT';
 }
 
+export interface GameHistoryItem {
+  gameType: 'number-guess' | 'maths' | 'brain';
+  mode?: string;
+  score: number;
+  timestamp: string;
+  won: boolean;
+  details?: string;
+}
+
+export interface ProgressStats {
+  totalQuestionsSolved: number;
+  correctAnswers: number;
+  wrongAnswers: number;
+  averageSpeedSeconds: number;
+  strongAreas: string[];
+  weakAreas: string[];
+  subjectStats: {
+    [subject: string]: {
+      solved: number;
+      correct: number;
+      totalTimeSeconds: number;
+    };
+  };
+}
+
 export interface PlayerProfile {
+  id: string;
+  name: string;
+  avatar: string;
+  xp: number;
+  level: number;
+  stars: number;
+  coins: number;
+  streak: number;
+  lastPlayedDate: string; // YYYY-MM-DD
   highestLevelUnlocked: number;
   wins: number;
   losses: number;
+  history: GameHistoryItem[];
+  achievements: string[]; // unlocked achievement IDs
+  progress: ProgressStats;
+  parentPin: string;
+  screenTimeLimitMinutes: number; // parent control
+  soundEnabled: boolean;
+  musicEnabled: boolean;
+  darkMode: boolean;
+  language: 'en' | 'es' | 'hi';
+  dateOfBirth?: string;
+  allowedBrowsers?: string[];
+  restrictedBrowserAccess?: boolean;
 }
