@@ -358,7 +358,7 @@ export default function App() {
                 <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 shadow-2xl flex flex-col gap-6">
                   <div className="text-center">
                     <h1 className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">
-                      KK WEB
+                      KK Logic Academy
                     </h1>
                   </div>
 
