@@ -69,7 +69,7 @@ export const ParticleBackground: React.FC<ParticleBackgroundProps> = ({
           return ['#60A5FA', '#93C5FD', '#E0E7FF', '#38BDF8'];
         case 'plains':
         default:
-          return ['#3B82F6', '#818CF8', '#A78BFA', '#67E8F9'];
+          return ['#38BDF8', '#818CF8', '#C084FC', '#34D399', '#F8FAFC'];
       }
     };
 

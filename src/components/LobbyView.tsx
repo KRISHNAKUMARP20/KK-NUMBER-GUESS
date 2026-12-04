@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Download, Target, Star, Coins, User, BarChart2, Shield, Settings, Brain, Award, Calendar } from 'lucide-react';
+import { Download, Target, Star, Coins, User, BarChart2, Shield, Settings, Brain, Award, Calendar, LogOut } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
@@ -8,12 +8,14 @@ interface LobbyViewProps {
   profile: PlayerProfile;
   onSelectPage: (page: 'number-guess' | 'maths' | 'brain' | 'daily' | 'achievements' | 'progress' | 'profile' | 'parent' | 'settings') => void;
   onInstall?: () => void;
+  onLogout?: () => void;
 }
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   profile,
   onSelectPage,
   onInstall,
+  onLogout,
 }) => {
   const launchPage = (pageName: Parameters<LobbyViewProps['onSelectPage']>[0]) => {
     soundFx.playClick(600);
@@ -25,36 +27,36 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       id: 'number-guess' as const,
       title: 'Number Guess',
       desc: 'Guess the hidden code!',
-      icon: <Target className="w-8 h-8 text-blue-400" />,
-      color: 'from-blue-600/20 to-blue-900/30 border-blue-500/20 hover:border-blue-400',
+      icon: <Target className="w-8 h-8 text-cyan-300" />,
+      color: 'from-cyan-500/20 via-slate-900/80 to-slate-950/90 border-cyan-400/30 hover:border-cyan-300',
     },
     {
       id: 'maths' as const,
       title: 'Maths Academy',
       desc: 'Quizzes on 20+ topics!',
-      icon: <Award className="w-8 h-8 text-emerald-400" />,
-      color: 'from-emerald-600/20 to-emerald-900/30 border-emerald-500/20 hover:border-emerald-400',
+      icon: <Award className="w-8 h-8 text-emerald-300" />,
+      color: 'from-emerald-500/20 via-slate-900/80 to-slate-950/90 border-emerald-400/30 hover:border-emerald-300',
     },
     {
       id: 'brain' as const,
       title: 'Brain Games',
       desc: 'Cognitive memory, sequence tests',
-      icon: <Brain className="w-8 h-8 text-purple-400" />,
-      color: 'from-purple-600/20 to-purple-900/30 border-purple-500/20 hover:border-purple-400',
+      icon: <Brain className="w-8 h-8 text-fuchsia-300" />,
+      color: 'from-fuchsia-500/20 via-slate-900/80 to-slate-950/90 border-fuchsia-400/30 hover:border-fuchsia-300',
     },
     {
       id: 'daily' as const,
       title: 'Daily Challenge',
       desc: 'Earn special gold badges!',
-      icon: <Calendar className="w-8 h-8 text-amber-400" />,
-      color: 'from-amber-600/20 to-amber-900/30 border-amber-500/20 hover:border-amber-400',
+      icon: <Calendar className="w-8 h-8 text-amber-300" />,
+      color: 'from-amber-500/20 via-slate-900/80 to-slate-950/90 border-amber-400/30 hover:border-amber-300',
     },
     {
       id: 'progress' as const,
       title: 'Overall Progress',
       desc: 'Accuracy, speed & reports',
-      icon: <BarChart2 className="w-8 h-8 text-indigo-400" />,
-      color: 'from-indigo-600/20 to-indigo-900/30 border-indigo-500/20 hover:border-indigo-400',
+      icon: <BarChart2 className="w-8 h-8 text-sky-300" />,
+      color: 'from-sky-500/20 via-slate-900/80 to-slate-950/90 border-sky-400/30 hover:border-sky-300',
     },
     {
       id: 'achievements' as const,
@@ -136,48 +138,42 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               ⚡ {profile.streak}d
             </div>
           )}
+          {onLogout && (
+            <button
+              type="button"
+              onClick={() => {
+                soundFx.playClick(500);
+                onLogout();
+              }}
+              className="flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 px-3 py-1.5 rounded-xl border border-rose-500/30 text-xs font-black text-rose-300 transition cursor-pointer"
+              title="Logout"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Logout
+            </button>
+          )}
         </div>
       </motion.div>
-
-      {/* Hero Welcome banner */}
-      <div className="relative rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 border border-white/15 p-6 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-        <div>
-          <h2 className="text-2xl font-black text-white leading-tight">Welcome, Explorer!</h2>
-          <p className="text-xs text-indigo-100 max-w-sm mt-1 leading-relaxed">
-            Ready to train your brain? Solve math quests, guess mystery numbers, and collect cool badges!
-          </p>
-        </div>
-        
-        {onInstall && (
-          <button
-            onClick={onInstall}
-            className="px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-extrabold text-xs uppercase tracking-widest shadow-lg hover:bg-indigo-50 transition cursor-pointer"
-          >
-            Install App
-          </button>
-        )}
-      </div>
 
       {/* Main Dash Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {CARD_ITEMS.map((item, idx) => (
           <motion.div
             key={item.id}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.05 }}
-            whileHover={{ scale: 1.03, y: -2 }}
-            whileTap={{ scale: 0.98 }}
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: idx * 0.05, type: 'spring', stiffness: 260, damping: 20 }}
+            whileHover={{ scale: 1.04, y: -6, rotate: 0.5 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => launchPage(item.id)}
-            className={`p-5 rounded-3xl bg-gradient-to-br border hover:shadow-lg transition cursor-pointer flex flex-col gap-4 relative overflow-hidden group ${item.color}`}
+            className={`p-5 rounded-3xl bg-gradient-to-br backdrop-blur-xl border hover:shadow-2xl hover:shadow-cyan-500/15 transition-all duration-300 cursor-pointer flex flex-col gap-4 relative overflow-hidden group ${item.color}`}
           >
-            <div className="p-3 bg-black/20 rounded-2xl border border-white/10 w-fit">
+            <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/5 rounded-full blur-2xl group-hover:bg-white/10 transition-colors pointer-events-none" />
+            <div className="p-3 bg-black/25 rounded-2xl border border-white/10 w-fit group-hover:scale-110 transition-transform duration-300">
               {item.icon}
             </div>
             <div>
               <h3 className="text-base font-black text-white leading-tight">{item.title}</h3>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">{item.desc}</p>
+              <p className="text-xs text-slate-300/90 mt-1 leading-relaxed">{item.desc}</p>
             </div>
           </motion.div>
         ))}

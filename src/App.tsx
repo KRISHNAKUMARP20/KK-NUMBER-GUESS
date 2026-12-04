@@ -39,7 +39,14 @@ type ActivePage =
 
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfile>(loadProfile);
-  const [page, setPage] = useState<ActivePage>('home');
+  const [page, setPage] = useState<ActivePage>(() => {
+    const saved = localStorage.getItem('kk_active_page') as ActivePage | null;
+    return saved && saved !== 'home' ? saved : 'home';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('kk_active_page', page);
+  }, [page]);
   const [activeLevelConfig, setActiveLevelConfig] = useState<LevelConfig | null>(null);
   const [gameKey, setGameKey] = useState<number>(0);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
@@ -57,17 +64,42 @@ export default function App() {
     if (profile) {
       setWelcomeName(profile.name || '');
       setWelcomeDob(profile.dateOfBirth || '');
+      if (profile.name?.trim()) {
+        const userKey = `kk_user_${profile.name.trim().toLowerCase()}_${profile.dateOfBirth || ''}`;
+        localStorage.setItem(userKey, JSON.stringify(profile));
+      }
     }
   }, [profile]);
 
   const handleLandingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!welcomeName.trim()) return;
+    const trimmedName = welcomeName.trim();
+    if (!trimmedName) return;
     soundFx.playCorrect();
+
+    if (trimmedName.toLowerCase() === 'krishnakumar' && welcomeDob === '1010-10-10') {
+      setPage('admin');
+      return;
+    }
+
+    const userKey = `kk_user_${trimmedName.toLowerCase()}_${welcomeDob}`;
+    const savedUser = localStorage.getItem(userKey);
+    if (savedUser) {
+      try {
+        const parsed = JSON.parse(savedUser) as PlayerProfile;
+        setProfile(parsed);
+        setPage('lobby');
+        return;
+      } catch {
+        // Fallback to updating current profile
+      }
+    }
     setProfile(prev => ({
       ...prev,
-      name: welcomeName,
+      id: `${trimmedName.toLowerCase().replace(/\s+/g, '-')}-${welcomeDob || 'guest'}`,
+      name: trimmedName,
       dateOfBirth: welcomeDob,
+      highestLevel: 0,
     }));
     setPage('lobby');
   };
@@ -355,16 +387,17 @@ export default function App() {
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="w-full max-w-md mx-auto px-4 py-8"
               >
-                <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 shadow-2xl flex flex-col gap-6">
-                  <div className="text-center">
-                    <h1 className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">
-                      KK Logic Academy
+                <div className="relative p-8 rounded-[2rem] bg-slate-950/75 backdrop-blur-2xl border border-cyan-500/25 shadow-[0_24px_60px_-15px_rgba(6,182,212,0.28)] flex flex-col gap-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 via-cyan-400 to-fuchsia-500 animate-gradient-x" />
+                  <div className="text-center pt-1">
+                    <h1 className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-300 via-cyan-300 to-fuchsia-400 animate-gradient-x">
+                      KK MindForge
                     </h1>
                   </div>
 
-                  <form onSubmit={handleLandingSubmit} className="flex flex-col gap-5 border-t border-white/5 pt-6">
+                  <form onSubmit={handleLandingSubmit} className="flex flex-col gap-5 border-t border-cyan-500/15 pt-6">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                      <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
                         Student Name
                       </label>
                       <input
@@ -373,12 +406,12 @@ export default function App() {
                         value={welcomeName}
                         onChange={e => setWelcomeName(e.target.value)}
                         placeholder="Enter your name"
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:outline-none focus:border-indigo-500 font-bold"
+                        className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                      <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
                         Date of Birth
                       </label>
                       <input
@@ -386,37 +419,20 @@ export default function App() {
                         required
                         value={welcomeDob}
                         onChange={e => setWelcomeDob(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:outline-none focus:border-indigo-500 font-bold cursor-pointer"
+                        onKeyDown={e => e.preventDefault()}
+                        onClick={e => (e.currentTarget as HTMLInputElement).showPicker?.()}
+                        className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold cursor-pointer"
                       />
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-500/10 text-xs font-bold text-slate-300 flex items-center justify-between mt-1">
-                      <span>Accessing via browser:</span>
-                      <span className="text-indigo-400 font-extrabold flex items-center gap-1">
-                        <Laptop className="w-3.5 h-3.5" /> {currentBrowser}
-                      </span>
-                    </div>
-
                     <motion.button
-                      whileHover={{ scale: 1.02 }}
+                      whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
                       type="submit"
-                      className="w-full py-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-indigo-900/20"
+                      className="w-full py-4 mt-2 rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-teal-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-cyan-500/25"
                     >
                       Enter Academy
                     </motion.button>
-
-                    {installPrompt && (
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        type="button"
-                        onClick={handleInstall}
-                        className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-widest transition cursor-pointer border border-white/10 flex items-center justify-center gap-2"
-                      >
-                        <Download className="w-4 h-4" /> Install App
-                      </motion.button>
-                    )}
                   </form>
 
                   {/* Social Links Row */}
@@ -486,6 +502,10 @@ export default function App() {
                   profile={profile}
                   onSelectPage={setPage}
                   onInstall={installPrompt ? handleInstall : undefined}
+                  onLogout={() => {
+                    localStorage.removeItem('kk_active_page');
+                    setPage('home');
+                  }}
                 />
               </motion.div>
             )}

@@ -1,0 +1,160 @@
+import React from 'react';
+import { motion } from 'motion/react';
+import { Volume2, VolumeX, Music, Moon, Sun, Globe, RotateCcw, Eye } from 'lucide-react';
+import { PlayerProfile } from '../types';
+import { soundFx } from '../utils/audio';
+
+interface SettingsViewProps {
+  profile: PlayerProfile;
+  onUpdateSettings: (settings: {
+    soundEnabled?: boolean;
+    musicEnabled?: boolean;
+    darkMode?: boolean;
+    language?: 'en' | 'es' | 'hi';
+  }) => void;
+  onResetData: () => void;
+  onBack: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  profile,
+  onUpdateSettings,
+  onResetData,
+  onBack,
+}) => {
+
+  const toggleSound = () => {
+    const nextVal = !profile.soundEnabled;
+    onUpdateSettings({ soundEnabled: nextVal });
+    soundFx.configure(nextVal, 0.8, profile.musicEnabled, 0.4);
+    if (nextVal) soundFx.playClick(600);
+  };
+
+  const toggleMusic = () => {
+    const nextVal = !profile.musicEnabled;
+    onUpdateSettings({ musicEnabled: nextVal });
+    soundFx.configure(profile.soundEnabled, 0.8, nextVal, 0.4);
+    if (nextVal) {
+      soundFx.startAmbientBgm();
+    } else {
+      soundFx.stopAmbientBgm();
+    }
+  };
+
+  const toggleDark = () => {
+    onUpdateSettings({ darkMode: !profile.darkMode });
+    soundFx.playClick(500);
+  };
+
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const lang = e.target.value as 'en' | 'es' | 'hi';
+    onUpdateSettings({ language: lang });
+    soundFx.playClick(500);
+  };
+
+  const handleReset = () => {
+    if (window.confirm('Are you sure you want to delete all stars, coins, and levels? This cannot be undone.')) {
+      onResetData();
+      alert('Data reset completed.');
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md mx-auto px-4 py-8 flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => {
+            soundFx.playClick(500);
+            onBack();
+          }}
+          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-bold text-sm cursor-pointer"
+        >
+          ← Dashboard
+        </button>
+        <h2 className="text-xl font-black text-white">⚙️ App Settings</h2>
+      </div>
+
+      <div className="p-6 rounded-3xl bg-slate-900 border border-white/10 flex flex-col gap-5 shadow-xl">
+        {/* Sound FX */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-extrabold text-white">Sound Effects</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Tactile game buttons & results</p>
+          </div>
+          <button
+            onClick={toggleSound}
+            className={`p-3 rounded-xl border transition-all cursor-pointer ${
+              profile.soundEnabled ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-white/5 border-white/10 text-slate-400'
+            }`}
+          >
+            {profile.soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Music */}
+        <div className="flex items-center justify-between border-t border-white/5 pt-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-white">Ambient Background Music</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Gentle learning audio synthesize</p>
+          </div>
+          <button
+            onClick={toggleMusic}
+            className={`p-3 rounded-xl border transition-all cursor-pointer ${
+              profile.musicEnabled ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-white/5 border-white/10 text-slate-400'
+            }`}
+          >
+            <Music className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Theme mode */}
+        <div className="flex items-center justify-between border-t border-white/5 pt-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-white">Interface Styling</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Toggle between Dark / Light theme</p>
+          </div>
+          <button
+            onClick={toggleDark}
+            className="p-3 rounded-xl border bg-white/5 border-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+          >
+            {profile.darkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Language select */}
+        <div className="flex items-center justify-between border-t border-white/5 pt-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-white">App Language</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Translate menus & guides</p>
+          </div>
+          <div className="flex items-center gap-1.5 bg-black/40 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-bold text-white">
+            <Globe className="w-4 h-4 text-slate-400" />
+            <select
+              value={profile.language}
+              onChange={handleLanguageChange}
+              className="bg-transparent border-none text-white focus:outline-none cursor-pointer"
+            >
+              <option value="en" className="bg-slate-900">English</option>
+              <option value="es" className="bg-slate-900">Español</option>
+              <option value="hi" className="bg-slate-900">हिन्दी</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Data Reset */}
+        <div className="border-t border-white/5 pt-4">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleReset}
+            className="w-full py-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-extrabold text-xs uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer transition"
+          >
+            <RotateCcw className="w-4 h-4" /> Reset Progress Data
+          </motion.button>
+        </div>
+      </div>
+    </div>
+  );
+};
+export default SettingsView;
