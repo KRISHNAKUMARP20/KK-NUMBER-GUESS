@@ -22,7 +22,6 @@ import { detectBrowser } from './utils/browser';
 import { Shield, Lock, Laptop, Download } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { firebaseAuth, googleProvider, isFirebaseConfigured } from './utils/firebaseClient';
-import { syncProfileToSupabase, loadProfileFromSupabase } from './utils/supabaseClient';
 
 type ActivePage =
   | 'home'
@@ -66,12 +65,24 @@ export default function App() {
   useEffect(() => {
     if (!firebaseAuth) return;
 
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       if (!user) return;
       const displayName = user.displayName || user.email?.split('@')[0] || 'Student';
-      const cloud = await loadProfileFromSupabase(user.uid);
-      if (cloud) {
-        setProfile(prev => ({ ...prev, ...cloud, id: user.uid, name: cloud.name || displayName }));
+      const userKey = `kk_user_${displayName.toLowerCase()}_`;
+      let restored: PlayerProfile | null = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(userKey)) {
+          try {
+            restored = JSON.parse(localStorage.getItem(key) || '') as PlayerProfile;
+            break;
+          } catch {
+            // ignore
+          }
+        }
+      }
+      if (restored) {
+        setProfile({ ...restored, id: user.uid, name: restored.name || displayName });
       } else {
         setProfile(prev => ({
           ...prev,
@@ -160,22 +171,6 @@ export default function App() {
     }
   }, []);
 
-  // Load profile from Supabase on startup
-  useEffect(() => {
-    async function loadCloudProfile() {
-      if (profile.id) {
-        const cloud = await loadProfileFromSupabase(profile.id);
-        if (cloud) {
-          setProfile(prev => ({
-            ...prev,
-            ...cloud,
-          }));
-        }
-      }
-    }
-    loadCloudProfile();
-  }, []);
-
   // Listen for installation event
   useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
@@ -192,10 +187,9 @@ export default function App() {
     setInstallPrompt(null);
   };
 
-  // Auto-save changes in the profile to LocalStorage and sync to Supabase
+  // Auto-save changes in the profile to LocalStorage
   useEffect(() => {
     saveProfile(profile);
-    syncProfileToSupabase(profile);
   }, [profile]);
 
   // Launch Number Guess game with custom configs

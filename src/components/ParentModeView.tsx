@@ -4,7 +4,6 @@ import { Shield, Eye, Settings, Clock, BarChart2, CheckSquare, Sparkles, Globe, 
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 import { detectBrowser } from '../utils/browser';
-import { supabase } from '../utils/supabaseClient';
 
 interface ParentModeViewProps {
   profile: PlayerProfile;
@@ -170,13 +169,13 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
                 </div>
                 <div className="p-4 rounded-2xl bg-black/40 border border-white/5 col-span-2 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Cloud Sync Database</span>
-                    <p className={`text-sm font-black mt-1 ${supabase ? 'text-emerald-400' : 'text-amber-500'}`}>
-                      {supabase ? '🟢 Active & Connected' : '🟡 Offline (Local Only)'}
+                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Storage Mode</span>
+                    <p className="text-sm font-black mt-1 text-emerald-400">
+                      🟢 Local Storage Active
                     </p>
                   </div>
                   <span className="text-[10px] bg-white/5 border border-white/10 px-2 py-1 rounded-lg text-slate-400 font-mono">
-                    {supabase ? 'Supabase' : 'Offline'}
+                    Local
                   </span>
                 </div>
               </div>

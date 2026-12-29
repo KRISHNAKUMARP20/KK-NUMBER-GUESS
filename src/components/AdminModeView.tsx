@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Shield, Key, Search, Trash2, ArrowLeft, Database, Wifi, UserCheck, Award } from 'lucide-react';
-import { getAllProfilesFromSupabase, deleteProfileFromSupabase, supabase } from '../utils/supabaseClient';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
@@ -49,22 +48,16 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
       }
     }
 
-    const cloudData = await getAllProfilesFromSupabase();
     const mergedMap = new Map<string, any>();
     for (const p of localProfiles) {
       mergedMap.set(p.id || p.name, p);
-    }
-    if (cloudData) {
-      for (const p of cloudData) {
-        mergedMap.set(p.id || p.name, p);
-      }
     }
     setProfiles(Array.from(mergedMap.values()));
     setLoading(false);
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this student profile from the database?')) return;
+    if (!window.confirm('Are you sure you want to delete this student profile?')) return;
     soundFx.playClick(600);
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
@@ -79,7 +72,6 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
         }
       }
     }
-    await deleteProfileFromSupabase(id);
     setProfiles(prev => prev.filter(p => p.id !== id));
   };
 
@@ -175,7 +167,7 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
             🛠️ Admin Database Dashboard
           </h1>
           <p className="text-xs text-slate-400 uppercase tracking-widest mt-1">
-            Manage profiles and inspect Supabase synchronization
+            Manage local student profiles
           </p>
         </div>
         <button
@@ -196,13 +188,13 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
         <div className="p-5 rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Supabase Status
+              Storage Status
             </span>
             <div className="text-lg font-extrabold text-white flex items-center gap-1.5 mt-0.5">
-              {supabase ? 'Connected' : 'Offline'}
+              Local Storage
             </div>
           </div>
-          <div className={`p-3 rounded-xl ${supabase ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`}>
+          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400">
             <Wifi className="w-6 h-6" />
           </div>
         </div>
