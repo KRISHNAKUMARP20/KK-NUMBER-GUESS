@@ -1,4 +1,5 @@
 import { PlayerProfile } from '../types';
+import { STARTER_AVATARS } from './rewards';
 
 const PROFILE_KEY = 'kkguess_profile_v3';
 
@@ -17,6 +18,8 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   losses: 0,
   history: [],
   achievements: [],
+  unlockedAvatars: [...STARTER_AVATARS],
+  hintTokens: 2,
   progress: {
     totalQuestionsSolved: 0,
     correctAnswers: 0,
@@ -56,6 +59,11 @@ export function loadProfile(): PlayerProfile {
         },
         history: parsed.history || [],
         achievements: parsed.achievements || [],
+        unlockedAvatars:
+          Array.isArray(parsed.unlockedAvatars) && parsed.unlockedAvatars.length > 0
+            ? Array.from(new Set([...STARTER_AVATARS, ...parsed.unlockedAvatars]))
+            : [...STARTER_AVATARS],
+        hintTokens: typeof parsed.hintTokens === 'number' ? parsed.hintTokens : DEFAULT_PROFILE.hintTokens,
       };
       if (!merged.id) {
         merged.id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);

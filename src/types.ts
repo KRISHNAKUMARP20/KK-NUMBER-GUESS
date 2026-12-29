@@ -53,6 +53,8 @@ export interface PlayerProfile {
   losses: number;
   history: GameHistoryItem[];
   achievements: string[]; // unlocked achievement IDs
+  unlockedAvatars: string[];
+  hintTokens: number;
   progress: ProgressStats;
   parentPin: string;
   screenTimeLimitMinutes: number; // parent control

@@ -8,6 +8,8 @@ import { getProximity, getLevelClue, TOTAL_LEVELS } from '../utils/levelEngine';
 
 interface GameViewProps {
   levelConfig: LevelConfig;
+  hintTokens?: number;
+  onUseHint?: () => void;
   onResult: (won: boolean) => void;
   onNextLevel: () => void;
   onRetry: () => void;
@@ -16,6 +18,8 @@ interface GameViewProps {
 
 export const GameView: React.FC<GameViewProps> = ({
   levelConfig,
+  hintTokens = 0,
+  onUseHint,
   onResult,
   onNextLevel,
   onRetry,
@@ -30,6 +34,21 @@ export const GameView: React.FC<GameViewProps> = ({
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
   const [resultShown, setResultShown] = useState<boolean>(false);
   const [timeLeft, setTimeLeft] = useState<number | undefined>(levelConfig.timerSeconds);
+  const [rangeHint, setRangeHint] = useState<string | null>(null);
+
+  const handleUseHintToken = () => {
+    if (status !== 'playing' || rangeHint || hintTokens <= 0 || !onUseHint) return;
+    soundFx.playCorrect();
+    const target = levelConfig.targetNumber;
+    const totalSpan = Math.max(1, levelConfig.maxRange - levelConfig.minRange);
+    const bandRadius = Math.max(2, Math.floor(totalSpan * 0.15));
+    const offset = Math.floor((target * 7) % (bandRadius + 1));
+    const lowBound = Math.max(levelConfig.minRange, target - offset);
+    const highBound = Math.min(levelConfig.maxRange, Math.max(target, lowBound + bandRadius));
+    const parity = target % 2 === 0 ? 'Even' : 'Odd';
+    setRangeHint(`Target is ${parity} and between ${lowBound} and ${highBound}.`);
+    onUseHint();
+  };
 
   // Clue for this level's target number
   const clue = useMemo(() => getLevelClue(levelConfig.targetNumber), [levelConfig.targetNumber]);
@@ -253,15 +272,36 @@ export const GameView: React.FC<GameViewProps> = ({
         className="rounded-2xl p-[1px] bg-gradient-to-r from-blue-500/70 via-purple-500/70 to-cyan-400/70 shadow-lg"
       >
         <div className="rounded-2xl bg-[#0B0E14]/95 px-4 py-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <Lightbulb className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-            <span className="text-[9px] font-black uppercase tracking-[0.25em] text-amber-300 font-mono">
-              Clue
-            </span>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+              <span className="text-[9px] font-black uppercase tracking-[0.25em] text-amber-300 font-mono">
+                Clue
+              </span>
+            </div>
+            {onUseHint && status === 'playing' && !rangeHint && (
+              <button
+                type="button"
+                disabled={hintTokens <= 0}
+                onClick={handleUseHintToken}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition cursor-pointer ${
+                  hintTokens > 0
+                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/40'
+                    : 'bg-white/5 text-slate-500 border-white/10 cursor-not-allowed'
+                }`}
+              >
+                💡 Use Hint ({hintTokens})
+              </button>
+            )}
           </div>
           <p className="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium">
             {typedClue}
           </p>
+          {rangeHint && (
+            <p className="mt-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs font-bold text-amber-200">
+              💡 Bonus Hint: {rangeHint}
+            </p>
+          )}
         </div>
       </motion.div>
 

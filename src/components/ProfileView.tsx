@@ -3,14 +3,13 @@ import { motion } from 'motion/react';
 import { User, Stars, Coins, Flame, Award, Edit } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
+import { ALL_AVATARS, SHOP_AVATAR_ITEMS, STARTER_AVATARS } from '../utils/rewards';
 
 interface ProfileViewProps {
   profile: PlayerProfile;
   onUpdateProfile: (name: string, avatar: string) => void;
   onBack: () => void;
 }
-
-const AVATAR_OPTIONS = ['🦁', '🐼', '🦊', '🐨', '🦄', '🦖', '🐙', '🐸', '🐱', '🐶'];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   profile,
@@ -99,22 +98,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
             Select Avatar Mascot
           </label>
-          <div className="grid grid-cols-5 gap-3">
-            {AVATAR_OPTIONS.map(emoji => (
-              <button
-                key={emoji}
-                onClick={() => {
-                  soundFx.playClick(600);
-                  setSelectedAvatar(emoji);
-                }}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border transition-all cursor-pointer ${
-                  selectedAvatar === emoji ? 'bg-indigo-600/30 border-indigo-500 scale-110 shadow-lg' : 'bg-black/40 border-white/10 hover:bg-black/60'
-                }`}
-              >
-                {emoji}
-              </button>
-            ))}
+          <div className="grid grid-cols-5 sm:grid-cols-8 gap-2.5">
+            {ALL_AVATARS.map(emoji => {
+              const unlockedSet = new Set(profile.unlockedAvatars || STARTER_AVATARS);
+              const isUnlocked = unlockedSet.has(emoji);
+              const shopItem = SHOP_AVATAR_ITEMS.find(item => item.emoji === emoji);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  disabled={!isUnlocked}
+                  title={
+                    isUnlocked
+                      ? shopItem?.name || 'Starter Mascot'
+                      : `${shopItem?.name || 'Bonus Mascot'} — Unlock in Rewards Shop (${shopItem?.cost ?? 0} Coins)`
+                  }
+                  onClick={() => {
+                    if (!isUnlocked) return;
+                    soundFx.playClick(600);
+                    setSelectedAvatar(emoji);
+                  }}
+                  className={`relative w-12 h-12 rounded-xl flex items-center justify-center text-2xl border transition-all ${
+                    !isUnlocked
+                      ? 'bg-black/25 border-white/5 opacity-45 cursor-not-allowed'
+                      : selectedAvatar === emoji
+                      ? 'bg-indigo-600/30 border-indigo-500 scale-110 shadow-lg cursor-pointer'
+                      : 'bg-black/40 border-white/10 hover:bg-black/60 cursor-pointer'
+                  }`}
+                >
+                  <span>{emoji}</span>
+                  {!isUnlocked && (
+                    <span className="absolute -bottom-1 -right-1 text-[10px] bg-slate-900 rounded-full px-1 border border-white/10">
+                      🔒
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
+          <p className="text-[11px] text-slate-500 mt-2">
+            Locked mascots (🔒) can be unlocked with earned Coins in the Rewards Shop.
+          </p>
         </div>
 
         <motion.button

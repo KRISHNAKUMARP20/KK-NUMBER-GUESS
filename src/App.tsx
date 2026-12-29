@@ -1,7 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PlayerProfile, LevelConfig } from './types';
 import { loadProfile, saveProfile, DEFAULT_PROFILE } from './utils/storage';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import RewardsShopView from './components/RewardsShopView';
+import InfoGuideView from './components/InfoGuideView';
 import { generateLevelConfig } from './utils/levelEngine';
 
 import { ParticleBackground } from './components/ParticleBackground';
@@ -36,6 +42,8 @@ type ActivePage =
   | 'profile'
   | 'parent'
   | 'settings'
+  | 'shop'
+  | 'info'
   | 'admin';
 
 export default function App() {
@@ -43,13 +51,46 @@ export default function App() {
   const [page, setPage] = useState<ActivePage>(() => {
     const isLoggedIn = localStorage.getItem('kk_logged_in') === 'true';
     const saved = localStorage.getItem('kk_active_page') as ActivePage | null;
-    if (saved && saved !== 'home') return saved;
+    if (saved && saved !== 'home' && saved !== 'number-guess-game') return saved;
     return isLoggedIn ? 'lobby' : 'home';
   });
+  const pageRef = useRef<ActivePage>(page);
 
   useEffect(() => {
+    pageRef.current = page;
     localStorage.setItem('kk_active_page', page);
   }, [page]);
+
+  // Android hardware back button handling
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+
+    CapacitorApp.addListener('backButton', () => {
+      const current = pageRef.current;
+      if (current === 'number-guess-game') {
+        setPage('number-guess');
+      } else if (current === 'admin' || current === 'info') {
+        setPage(localStorage.getItem('kk_logged_in') === 'true' ? 'lobby' : 'home');
+      } else if (current !== 'lobby' && current !== 'home') {
+        setPage('lobby');
+      } else {
+        CapacitorApp.exitApp();
+      }
+    }).then(handle => {
+      if (active) {
+        listenerHandle = handle;
+      } else {
+        handle.remove();
+      }
+    });
+
+    return () => {
+      active = false;
+      listenerHandle?.remove();
+    };
+  }, []);
   const [activeLevelConfig, setActiveLevelConfig] = useState<LevelConfig | null>(null);
   const [gameKey, setGameKey] = useState<number>(0);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
@@ -84,7 +125,18 @@ export default function App() {
         }
       }
       if (restored) {
-        setProfile({ ...restored, id: user.uid, name: restored.name || displayName });
+        setProfile({
+          ...DEFAULT_PROFILE,
+          ...restored,
+          id: user.uid,
+          name: restored.name || displayName,
+          unlockedAvatars:
+            Array.isArray(restored.unlockedAvatars) && restored.unlockedAvatars.length > 0
+              ? Array.from(new Set([...DEFAULT_PROFILE.unlockedAvatars, ...restored.unlockedAvatars]))
+              : [...DEFAULT_PROFILE.unlockedAvatars],
+          hintTokens:
+            typeof restored.hintTokens === 'number' ? restored.hintTokens : DEFAULT_PROFILE.hintTokens,
+        });
       } else {
         setProfile(prev => ({
           ...prev,
@@ -108,10 +160,39 @@ export default function App() {
       return;
     }
     try {
+      if (Capacitor.isNativePlatform()) {
+        const result = await FirebaseAuthentication.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (idToken) {
+          const credential = GoogleAuthProvider.credential(idToken);
+          await signInWithCredential(firebaseAuth, credential);
+        } else if (result.user) {
+          const displayName = result.user.displayName || result.user.email?.split('@')[0] || 'Student';
+          localStorage.setItem('kk_logged_in', 'true');
+          setProfile(prev => ({
+            ...prev,
+            id: result.user?.uid || prev.id || 'native-google-user',
+            name: displayName,
+          }));
+          setPage('lobby');
+        } else {
+          setGoogleAuthError('Google sign-in returned no credentials. Please try again.');
+        }
+        return;
+      }
       await signInWithPopup(firebaseAuth, googleProvider);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
-      setGoogleAuthError(msg);
+      if (
+        Capacitor.isNativePlatform() &&
+        /WILL_BE_OVERRIDDEN|default_web_client_id|FirebaseApp|NoCredential|DEVELOPER_ERROR|10:/i.test(msg)
+      ) {
+        setGoogleAuthError(
+          'Android Google Sign-In needs google-services.json + SHA-1 in Firebase Console. Use Student Name & Date of Birth to play now.'
+        );
+      } else {
+        setGoogleAuthError(msg);
+      }
     }
   };
 
@@ -142,8 +223,17 @@ export default function App() {
     localStorage.setItem('kk_logged_in', 'true');
     if (savedUser) {
       try {
-        const parsed = JSON.parse(savedUser) as PlayerProfile;
-        setProfile(parsed);
+        const parsed = JSON.parse(savedUser) as Partial<PlayerProfile>;
+        setProfile({
+          ...DEFAULT_PROFILE,
+          ...parsed,
+          unlockedAvatars:
+            Array.isArray(parsed.unlockedAvatars) && parsed.unlockedAvatars.length > 0
+              ? Array.from(new Set([...DEFAULT_PROFILE.unlockedAvatars, ...parsed.unlockedAvatars]))
+              : [...DEFAULT_PROFILE.unlockedAvatars],
+          hintTokens:
+            typeof parsed.hintTokens === 'number' ? parsed.hintTokens : DEFAULT_PROFILE.hintTokens,
+        });
         setPage('lobby');
         return;
       } catch {
@@ -519,8 +609,18 @@ export default function App() {
                     <span>Continue with Google</span>
                   </motion.button>
 
-                  {/* Admin Portal Entry Link */}
-                  <div className="flex justify-center border-t border-white/5 pt-4 mt-1">
+                  {/* Admin Portal & Guide Links */}
+                  <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-4 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick(500);
+                        setPage('info');
+                      }}
+                      className="text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer flex items-center gap-1"
+                    >
+                      📖 How to Play &amp; Privacy
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -551,6 +651,9 @@ export default function App() {
                   onLogout={() => {
                     localStorage.removeItem('kk_logged_in');
                     localStorage.removeItem('kk_active_page');
+                    if (Capacitor.isNativePlatform()) {
+                      FirebaseAuthentication.signOut().catch(() => {});
+                    }
                     if (firebaseAuth) {
                       signOut(firebaseAuth).catch(() => {});
                     }
@@ -585,6 +688,10 @@ export default function App() {
               >
                 <GameView
                   levelConfig={activeLevelConfig}
+                  hintTokens={profile.hintTokens}
+                  onUseHint={() =>
+                    setProfile(p => ({ ...p, hintTokens: Math.max(0, (p.hintTokens ?? 0) - 1) }))
+                  }
                   onResult={handleResult}
                   onNextLevel={handleNextLevel}
                   onRetry={handleRetry}
@@ -708,6 +815,58 @@ export default function App() {
                   onUpdateSettings={settings => setProfile(p => ({ ...p, ...settings }))}
                   onResetData={handleResetData}
                   onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'shop' && (
+              <motion.div
+                key="shop"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full"
+              >
+                <RewardsShopView
+                  profile={profile}
+                  onBuyAvatar={(emoji, cost) =>
+                    setProfile(p => {
+                      if (p.coins < cost) return p;
+                      const unlocked = Array.from(new Set([...(p.unlockedAvatars || []), emoji]));
+                      return {
+                        ...p,
+                        coins: p.coins - cost,
+                        unlockedAvatars: unlocked,
+                        avatar: emoji,
+                      };
+                    })
+                  }
+                  onEquipAvatar={emoji => setProfile(p => ({ ...p, avatar: emoji }))}
+                  onBuyHints={(tokens, cost) =>
+                    setProfile(p => {
+                      if (p.coins < cost) return p;
+                      return {
+                        ...p,
+                        coins: p.coins - cost,
+                        hintTokens: (p.hintTokens ?? 0) + tokens,
+                      };
+                    })
+                  }
+                  onBack={() => setPage('lobby')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'info' && (
+              <motion.div
+                key="info"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full"
+              >
+                <InfoGuideView
+                  onBack={() =>
+                    setPage(localStorage.getItem('kk_logged_in') === 'true' ? 'lobby' : 'home')
+                  }
                 />
               </motion.div>
             )}

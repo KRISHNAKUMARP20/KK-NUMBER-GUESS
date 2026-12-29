@@ -4,9 +4,11 @@ import { Download, Target, Star, Coins, User, BarChart2, Shield, Settings, Brain
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
+import { ShoppingBag, BookOpen } from 'lucide-react';
+
 interface LobbyViewProps {
   profile: PlayerProfile;
-  onSelectPage: (page: 'number-guess' | 'maths' | 'brain' | 'daily' | 'achievements' | 'progress' | 'profile' | 'parent' | 'settings') => void;
+  onSelectPage: (page: 'number-guess' | 'maths' | 'brain' | 'daily' | 'achievements' | 'progress' | 'profile' | 'parent' | 'settings' | 'shop' | 'info') => void;
   onInstall?: () => void;
   onLogout?: () => void;
 }
@@ -98,7 +100,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           animate={{ opacity: 1, scale: 1 }}
           className="text-4xl sm:text-5xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 select-none drop-shadow-md"
         >
-          🧠 MINDQUEST ACADEMY
+          🧠 KK MINDFORGE
         </motion.h1>
         <p className="text-slate-400 text-xs sm:text-sm font-bold uppercase tracking-widest mt-1">
           Interactive Math & Logic Challenges for Kids
@@ -126,7 +128,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
 
         {/* Currency/Streak tracker */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-amber-300" title="Hint Tokens">
+            💡 {profile.hintTokens ?? 0}
+          </div>
           <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-yellow-400">
             <Coins className="w-4 h-4" /> {profile.coins}
           </div>
@@ -177,6 +182,43 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
           </motion.div>
         ))}
+      </div>
+
+      {/* Rewards Shop & Player Guide Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <motion.div
+          whileHover={{ scale: 1.02, y: -3 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => launchPage('shop')}
+          className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-amber-500/20 via-orange-500/10 to-yellow-500/15 backdrop-blur-xl border border-amber-400/30 hover:shadow-xl hover:shadow-amber-500/10 transition-all cursor-pointer flex items-center gap-4 group"
+        >
+          <div className="p-3 bg-black/30 rounded-2xl border border-amber-400/30 text-amber-300 group-hover:scale-110 transition-transform">
+            <ShoppingBag className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-base font-black text-white leading-tight">Rewards Shop</h3>
+            <p className="text-xs text-slate-300 mt-0.5">
+              Spend {profile.coins} Coins on Hero Mascots &amp; Hint Tokens ({profile.hintTokens ?? 0} in bag)
+            </p>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ scale: 1.02, y: -3 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => launchPage('info')}
+          className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-teal-500/20 via-emerald-500/10 to-cyan-500/15 backdrop-blur-xl border border-teal-400/30 hover:shadow-xl hover:shadow-teal-500/10 transition-all cursor-pointer flex items-center gap-4 group"
+        >
+          <div className="p-3 bg-black/30 rounded-2xl border border-teal-400/30 text-teal-300 group-hover:scale-110 transition-transform">
+            <BookOpen className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-base font-black text-white leading-tight">How to Play &amp; Privacy</h3>
+            <p className="text-xs text-slate-300 mt-0.5">
+              Game Rules, Hint Guide, Parent PIN &amp; Privacy Policy
+            </p>
+          </div>
+        </motion.div>
       </div>
 
     </div>
