@@ -20,7 +20,7 @@ import { AdminModeView } from './components/AdminModeView';
 import { soundFx } from './utils/audio';
 import { detectBrowser } from './utils/browser';
 import { Shield, Lock, Laptop, Download } from 'lucide-react';
-import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { firebaseAuth, googleProvider, isFirebaseConfigured } from './utils/firebaseClient';
 
 type ActivePage =
@@ -41,8 +41,10 @@ type ActivePage =
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfile>(loadProfile);
   const [page, setPage] = useState<ActivePage>(() => {
+    const isLoggedIn = localStorage.getItem('kk_logged_in') === 'true';
     const saved = localStorage.getItem('kk_active_page') as ActivePage | null;
-    return saved && saved !== 'home' ? saved : 'home';
+    if (saved && saved !== 'home') return saved;
+    return isLoggedIn ? 'lobby' : 'home';
   });
 
   useEffect(() => {
@@ -91,7 +93,8 @@ export default function App() {
           highestLevel: 0,
         }));
       }
-      setPage('lobby');
+      localStorage.setItem('kk_logged_in', 'true');
+      setPage(prev => (prev === 'home' ? 'lobby' : prev));
     });
 
     return () => unsubscribe();
@@ -136,6 +139,7 @@ export default function App() {
 
     const userKey = `kk_user_${trimmedName.toLowerCase()}_${welcomeDob}`;
     const savedUser = localStorage.getItem(userKey);
+    localStorage.setItem('kk_logged_in', 'true');
     if (savedUser) {
       try {
         const parsed = JSON.parse(savedUser) as PlayerProfile;
@@ -345,6 +349,11 @@ export default function App() {
 
   // Reset profile completely
   const handleResetData = () => {
+    localStorage.removeItem('kk_logged_in');
+    localStorage.removeItem('kk_active_page');
+    if (firebaseAuth) {
+      signOut(firebaseAuth).catch(() => {});
+    }
     setProfile(DEFAULT_PROFILE);
     setPage('home');
   };
@@ -540,7 +549,11 @@ export default function App() {
                   onSelectPage={setPage}
                   onInstall={installPrompt ? handleInstall : undefined}
                   onLogout={() => {
+                    localStorage.removeItem('kk_logged_in');
                     localStorage.removeItem('kk_active_page');
+                    if (firebaseAuth) {
+                      signOut(firebaseAuth).catch(() => {});
+                    }
                     setPage('home');
                   }}
                 />
@@ -707,7 +720,9 @@ export default function App() {
                 className="w-full"
               >
                 <AdminModeView
-                  onBack={() => setPage('home')}
+                  onBack={() =>
+                    setPage(localStorage.getItem('kk_logged_in') === 'true' ? 'lobby' : 'home')
+                  }
                 />
               </motion.div>
             )}
