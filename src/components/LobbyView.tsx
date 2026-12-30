@@ -53,12 +53,20 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const xpPercent = Math.min(100, Math.round((profile.xp / xpNeeded) * 100));
 
   const lang = profile.language;
+  const completedCats = new Set(profile.completedCategories || []);
+  const tierPreview: { id: 'easy' | 'medium' | 'hard' | 'extreme'; labelKey: string; minLvl: number }[] = [
+    { id: 'easy', labelKey: 'easy', minLvl: 1 },
+    { id: 'medium', labelKey: 'medium', minLvl: 1 },
+    { id: 'hard', labelKey: 'hard', minLvl: 2 },
+    { id: 'extreme', labelKey: 'extreme', minLvl: 3 },
+  ];
 
   const CORE_MODES = [
     {
       id: 'maths' as const,
       title: t(lang, 'mathsAcademy'),
       desc: t(lang, 'mathsDesc'),
+      levelInfo: t(lang, 'mathsLevelsLabel'),
       badge: t(lang, 'practice'),
       icon: <Award className="w-7 h-7 text-emerald-300" />,
       style:
@@ -69,6 +77,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       id: 'brain' as const,
       title: t(lang, 'brainGames'),
       desc: t(lang, 'brainDesc'),
+      levelInfo: t(lang, 'brainLevelsLabel'),
       badge: t(lang, 'reflex'),
       icon: <Brain className="w-7 h-7 text-fuchsia-300" />,
       style:
@@ -79,6 +88,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       id: 'daily' as const,
       title: t(lang, 'dailyChallenge'),
       desc: t(lang, 'dailyDesc'),
+      levelInfo: t(lang, 'dailyLevelsLabel'),
       badge: t(lang, 'bonus'),
       icon: <Calendar className="w-7 h-7 text-amber-300" />,
       style:
@@ -276,8 +286,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <Target className="w-10 h-10 sm:w-12 sm:h-12 text-cyan-300" />
               </div>
               <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] sm:text-xs font-black uppercase tracking-widest text-cyan-200 mb-2">
-                  <Sparkles className="w-3.5 h-3.5" /> {t(lang, 'level')} {profile.highestLevelUnlocked} / 10,000
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] sm:text-xs font-black uppercase tracking-widest text-cyan-200">
+                    <Sparkles className="w-3.5 h-3.5" /> {t(lang, 'level')} {profile.highestLevelUnlocked} / 10,000
+                  </div>
+                  <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] sm:text-xs font-black text-slate-200">
+                    {t(lang, 'levelsSummary')}
+                  </div>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   {t(lang, 'numberGuessArena')}
@@ -285,6 +300,26 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-xl">
                   {t(lang, 'numberGuessDesc')}
                 </p>
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mt-3">
+                  {tierPreview.map((tier, idx) => {
+                    const done = completedCats.has(tier.id);
+                    const unlocked = idx === 0 || profile.highestLevelUnlocked >= tier.minLvl;
+                    return (
+                      <span
+                        key={tier.id}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
+                          done
+                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                            : unlocked
+                            ? 'bg-white/10 border-white/20 text-white'
+                            : 'bg-black/30 border-white/10 text-slate-500'
+                        }`}
+                      >
+                        {t(lang, tier.labelKey)} {done ? '✓' : unlocked ? '•' : '🔒'}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -320,6 +355,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <div>
                 <h3 className="text-base sm:text-lg font-black text-white">{mode.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-300/90 mt-1">{mode.desc}</p>
+                <div className="mt-2.5 inline-block px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-[10px] font-bold text-slate-300">
+                  {mode.levelInfo}
+                </div>
               </div>
             </motion.div>
           ))}
