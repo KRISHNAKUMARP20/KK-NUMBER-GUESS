@@ -68,6 +68,28 @@ function computeIntegrityHash(payload: string): string {
   return `${(h1 >>> 0).toString(16)}-${(h2 >>> 0).toString(16)}`;
 }
 
+const WEAK_PINS = new Set([
+  '0000', '1111', '2222', '3333', '4444', '5555',
+  '6666', '7777', '8888', '9999', '1234', '4321',
+]);
+
+export function isWeakPin(pin: string): boolean {
+  return !/^\d{4}$/.test(pin) || WEAK_PINS.has(pin);
+}
+
+export function hashPin(pin: string): string {
+  if (!/^\d{4}$/.test(pin)) return '';
+  return `pin_v4:${computeIntegrityHash(`kk-mindforge-pin-salt:${pin}`)}`;
+}
+
+export function verifyParentPin(inputPin: string, storedPin: string): boolean {
+  if (!storedPin) return true;
+  if (storedPin.startsWith('pin_v4:')) {
+    return hashPin(inputPin) === storedPin;
+  }
+  return inputPin === storedPin;
+}
+
 function clampNonNeg(val: unknown, fallback = 0): number {
   return typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : fallback;
 }
@@ -134,6 +156,14 @@ export function normalizeProfile(raw: Partial<PlayerProfile> | null | undefined)
       parsed.language === 'hi'
         ? parsed.language
         : 'en',
+    parentPin:
+      typeof parsed.parentPin === 'string' && parsed.parentPin.startsWith('pin_v4:')
+        ? parsed.parentPin
+        : typeof parsed.parentPin === 'string' &&
+          /^\d{4}$/.test(parsed.parentPin) &&
+          !isWeakPin(parsed.parentPin)
+        ? hashPin(parsed.parentPin)
+        : '',
   };
 
   if (!merged.id) {

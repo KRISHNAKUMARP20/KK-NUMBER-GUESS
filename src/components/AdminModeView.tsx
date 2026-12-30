@@ -22,8 +22,13 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
 
   const configuredAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL || '').trim().toLowerCase();
 
-  const authorizeUser = (email: string | null | undefined) => {
-    if (configuredAdminEmail && (!email || email.toLowerCase() !== configuredAdminEmail)) {
+  const authorizeUser = (email: string | null | undefined, emailVerified?: boolean) => {
+    if (!configuredAdminEmail) {
+      soundFx.playHeartLoss();
+      setAuthError('Admin access is disabled until VITE_ADMIN_EMAIL is configured.');
+      return;
+    }
+    if (!email || emailVerified === false || email.toLowerCase() !== configuredAdminEmail) {
       soundFx.playHeartLoss();
       setAuthError('This Google account is not authorized for Admin access.');
       return;
@@ -41,9 +46,13 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
       setAuthError('Firebase Authentication is not configured.');
       return;
     }
+    if (!configuredAdminEmail) {
+      setAuthError('Admin access is disabled until VITE_ADMIN_EMAIL is configured.');
+      return;
+    }
     try {
       if (firebaseAuth.currentUser) {
-        authorizeUser(firebaseAuth.currentUser.email);
+        authorizeUser(firebaseAuth.currentUser.email, firebaseAuth.currentUser.emailVerified);
         return;
       }
       if (Capacitor.isNativePlatform()) {
@@ -52,18 +61,18 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
         if (idToken) {
           const cred = GoogleAuthProvider.credential(idToken);
           const signedIn = await signInWithCredential(firebaseAuth, cred);
-          authorizeUser(signedIn.user.email);
+          authorizeUser(signedIn.user.email, signedIn.user.emailVerified);
           return;
         }
         if (result.user) {
-          authorizeUser(result.user.email);
+          authorizeUser(result.user.email, result.user.emailVerified);
           return;
         }
         setAuthError('Google sign-in did not return credentials.');
         return;
       }
       const cred = await signInWithPopup(firebaseAuth, googleProvider);
-      authorizeUser(cred.user.email);
+      authorizeUser(cred.user.email, cred.user.emailVerified);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Admin authentication failed.');
     }

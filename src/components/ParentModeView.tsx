@@ -4,6 +4,7 @@ import { Shield, Eye, Settings, Clock, BarChart2, CheckSquare, Sparkles, Globe, 
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 import { detectBrowser } from '../utils/browser';
+import { hashPin, isWeakPin, verifyParentPin } from '../utils/storage';
 
 interface ParentModeViewProps {
   profile: PlayerProfile;
@@ -39,13 +40,13 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
 
   const currentBrowser = detectBrowser();
 
-  const hasConfiguredPin = Boolean(profile.parentPin && profile.parentPin.length === 4);
+  const hasConfiguredPin = Boolean(profile.parentPin);
 
   const checkPin = () => {
     if (!hasConfiguredPin) {
-      if (pinInput.length === 4) {
+      if (!isWeakPin(pinInput)) {
         soundFx.playCorrect();
-        onUpdatePin(pinInput);
+        onUpdatePin(hashPin(pinInput));
         setIsAuthenticated(true);
         setPinError(false);
       } else {
@@ -55,7 +56,7 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
       }
       return;
     }
-    if (pinInput === profile.parentPin) {
+    if (verifyParentPin(pinInput, profile.parentPin)) {
       soundFx.playCorrect();
       setIsAuthenticated(true);
       setPinError(false);
@@ -83,7 +84,11 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
     soundFx.playClick(800);
     onUpdateLimit(limitMinutes);
     if (newPin.length === 4) {
-      onUpdatePin(newPin);
+      if (isWeakPin(newPin)) {
+        alert('Please choose a stronger 4-digit PIN (avoid 1234 or repeated digits).');
+        return;
+      }
+      onUpdatePin(hashPin(newPin));
       setNewPin('');
     }
     onUpdateParentSettings({

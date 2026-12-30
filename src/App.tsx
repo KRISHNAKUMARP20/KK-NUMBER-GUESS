@@ -8,6 +8,7 @@ import {
   normalizeProfile,
   saveUserRecord,
   loadUserRecord,
+  verifyParentPin,
 } from './utils/storage';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -108,9 +109,8 @@ export default function App() {
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
 
-  // Landing page verification inputs
+  // Landing page guest nickname input
   const [welcomeName, setWelcomeName] = useState<string>('');
-  const [welcomeDob, setWelcomeDob] = useState<string>('');
   const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -119,18 +119,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       if (!user) return;
       const displayName = user.displayName || user.email?.split('@')[0] || 'Student';
-      let restored: PlayerProfile | null = loadUserRecord(`kk_uid_${user.uid}`);
-
-      if (!restored) {
-        const userKey = `kk_user_${displayName.toLowerCase()}_`;
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith(userKey)) {
-            restored = loadUserRecord(key);
-            if (restored) break;
-          }
-        }
-      }
+      const restored: PlayerProfile | null = loadUserRecord(`kk_uid_${user.uid}`);
 
       if (restored) {
         setProfile(
@@ -203,7 +192,6 @@ export default function App() {
   useEffect(() => {
     if (profile) {
       setWelcomeName(profile.name || '');
-      setWelcomeDob(profile.dateOfBirth || '');
       if (profile.name?.trim()) {
         saveUserRecord(profile);
       }
@@ -216,20 +204,16 @@ export default function App() {
     if (!trimmedName) return;
     soundFx.playCorrect();
 
-    const userKey = `kk_user_${trimmedName.toLowerCase()}_${welcomeDob}`;
-    const savedUser = loadUserRecord(userKey);
+    const guestId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? `guest-${crypto.randomUUID()}`
+        : `guest-${Date.now()}`;
     localStorage.setItem('kk_logged_in', 'true');
-    if (savedUser) {
-      setProfile(savedUser);
-      setPage('lobby');
-      return;
-    }
     setProfile(
       normalizeProfile({
         ...DEFAULT_PROFILE,
-        id: `${trimmedName.toLowerCase().replace(/\s+/g, '-')}-${welcomeDob || 'guest'}`,
+        id: guestId,
         name: trimmedName,
-        dateOfBirth: welcomeDob,
       })
     );
     setPage('lobby');
@@ -548,7 +532,7 @@ export default function App() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
-                    if (pinInput === profile.parentPin) {
+                    if (verifyParentPin(pinInput, profile.parentPin)) {
                       soundFx.playCorrect();
                       setTempBypassBrowserBlock(true);
                       setPinError(false);
@@ -585,64 +569,12 @@ export default function App() {
                     </h1>
                   </div>
 
-                  <form onSubmit={handleLandingSubmit} className="flex flex-col gap-5 border-t border-cyan-500/15 pt-6">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
-                        {t(profile.language, 'studentNameLabel')}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={welcomeName}
-                        onChange={e => setWelcomeName(e.target.value)}
-                        placeholder={t(profile.language, 'studentNamePlaceholder')}
-                        className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
-                        {t(profile.language, 'dobLabel')}
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        value={welcomeDob}
-                        onChange={e => setWelcomeDob(e.target.value)}
-                        onKeyDown={e => e.preventDefault()}
-                        onClick={e => (e.currentTarget as HTMLInputElement).showPicker?.()}
-                        className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold cursor-pointer"
-                      />
-                    </div>
-
-                    <motion.button
-                      whileHover={{ scale: 1.02, y: -1 }}
-                      whileTap={{ scale: 0.98 }}
-                      type="submit"
-                      className="w-full py-4 mt-2 rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-teal-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-cyan-500/25"
-                    >
-                      {t(profile.language, 'enterGameBtn')}
-                    </motion.button>
-                  </form>
-
-                  <div className="relative flex items-center py-1">
-                    <div className="flex-grow border-t border-white/10" />
-                    <span className="mx-3 text-[11px] font-bold uppercase tracking-widest text-slate-400">or</span>
-                    <div className="flex-grow border-t border-white/10" />
-                  </div>
-
-                  {googleAuthError && (
-                    <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs text-center">
-                      {googleAuthError}
-                    </div>
-                  )}
-
                   <motion.button
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     type="button"
                     onClick={handleGoogleSignIn}
-                    className="w-full py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer shadow-lg"
+                    className="w-full py-4 mt-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer shadow-lg"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -662,8 +594,45 @@ export default function App() {
                         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                       />
                     </svg>
-                    <span>Continue with Google</span>
+                    <span>{t(profile.language, 'continueGoogle')}</span>
                   </motion.button>
+
+                  {googleAuthError && (
+                    <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs text-center">
+                      {googleAuthError}
+                    </div>
+                  )}
+
+                  <div className="relative flex items-center py-1">
+                    <div className="flex-grow border-t border-white/10" />
+                    <span className="mx-3 text-[11px] font-bold uppercase tracking-widest text-slate-400">or play offline as guest</span>
+                    <div className="flex-grow border-t border-white/10" />
+                  </div>
+
+                  <form onSubmit={handleLandingSubmit} className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
+                        {t(profile.language, 'studentNameLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={welcomeName}
+                        onChange={e => setWelcomeName(e.target.value)}
+                        placeholder={t(profile.language, 'studentNamePlaceholder')}
+                        className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold"
+                      />
+                    </div>
+
+                    <motion.button
+                      whileHover={{ scale: 1.02, y: -1 }}
+                      whileTap={{ scale: 0.98 }}
+                      type="submit"
+                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-teal-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-cyan-500/25"
+                    >
+                      {t(profile.language, 'enterGameBtn')}
+                    </motion.button>
+                  </form>
 
                   {/* Admin Portal & Guide Links */}
                   <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-4 mt-1">
