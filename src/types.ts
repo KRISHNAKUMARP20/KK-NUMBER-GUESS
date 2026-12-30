@@ -48,6 +48,7 @@ export interface PlayerProfile {
   coins: number;
   streak: number;
   lastPlayedDate: string; // YYYY-MM-DD
+  lastDailyCompletedAt?: number; // epoch ms for 24h cooldown
   highestLevelUnlocked: number;
   wins: number;
   losses: number;

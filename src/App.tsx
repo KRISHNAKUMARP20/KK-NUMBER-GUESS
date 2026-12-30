@@ -323,7 +323,9 @@ export default function App() {
       let xpEarned = won ? 50 : 10;
       let coinsEarned = won ? 10 : 0;
       let starsEarned = won ? 1 : 0;
-      let hintsEarned = (won ? 1 : 0) + bonusCategoryHints;
+      const nextCorrectCount = prev.progress.correctAnswers + (won ? 1 : 0);
+      const milestoneHints = won && nextCorrectCount % 5 === 0 ? 1 : 0;
+      let hintsEarned = milestoneHints + bonusCategoryHints;
 
       let nextXp = prev.xp + xpEarned;
       let nextLevel = prev.level;
@@ -396,11 +398,14 @@ export default function App() {
       nextSubjectStats[topic].correct += correct ? 1 : 0;
       nextSubjectStats[topic].totalTimeSeconds += 5; // simulated speed average
 
+      const nextCorrectCount = prev.progress.correctAnswers + (correct ? 1 : 0);
+      const milestoneHints = correct && nextCorrectCount % 5 === 0 ? 1 : 0;
+
       return {
         ...prev,
         coins: prev.coins + coins,
         stars: prev.stars + stars,
-        hintTokens: (prev.hintTokens ?? 0) + (correct ? 1 : 0),
+        hintTokens: (prev.hintTokens ?? 0) + milestoneHints,
         xp: nextXp,
         level: nextLevel,
         progress: {
@@ -443,11 +448,11 @@ export default function App() {
         ...prev,
         coins: prev.coins + 50,
         stars: prev.stars + 5,
-        hintTokens: (prev.hintTokens ?? 0) + 1,
         xp: nextXp,
         level: nextLevel,
         streak: nextStreak,
         lastPlayedDate: today,
+        lastDailyCompletedAt: Date.now(),
       };
     });
   };
@@ -764,6 +769,7 @@ export default function App() {
               >
                 <DailyChallenge
                   currentStreak={profile.streak}
+                  lastDailyCompletedAt={profile.lastDailyCompletedAt}
                   onCompleteDaily={handleCompleteDailyChallenge}
                   onBack={() => setPage('lobby')}
                 />

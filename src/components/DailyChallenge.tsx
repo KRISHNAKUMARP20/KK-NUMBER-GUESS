@@ -1,17 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Star, Coins, Zap, Trophy, Heart, Sparkles } from 'lucide-react';
+import { Calendar, Star, Coins, Zap, Trophy, Heart, Sparkles, Clock } from 'lucide-react';
 import { generateQuestion, MathQuestion } from '../utils/mathQuestions';
 import { soundFx } from '../utils/audio';
 
+const DAILY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+}
+
 interface DailyChallengeProps {
   currentStreak: number;
+  lastDailyCompletedAt?: number;
   onCompleteDaily: (streakInc: boolean) => void;
   onBack: () => void;
 }
 
 export const DailyChallenge: React.FC<DailyChallengeProps> = ({
   currentStreak,
+  lastDailyCompletedAt,
   onCompleteDaily,
   onBack,
 }) => {
@@ -21,6 +33,17 @@ export const DailyChallenge: React.FC<DailyChallengeProps> = ({
   const [selectedAnswer, setSelectedAnswer] = useState<string | number | null>(null);
   const [isAnswerCorrect, setIsAnswerCorrect] = useState<boolean>(false);
   const [hearts, setHearts] = useState<number>(3);
+  const [now, setNow] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const remainingMs = lastDailyCompletedAt
+    ? Math.max(0, lastDailyCompletedAt + DAILY_COOLDOWN_MS - now)
+    : 0;
+  const isLocked = remainingMs > 0;
 
   // Generate 3 random questions from different topics
   const startChallenge = () => {
@@ -121,14 +144,28 @@ export const DailyChallenge: React.FC<DailyChallengeProps> = ({
             </div>
           </div>
 
-          <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={startChallenge}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-orange-950/40 hover:brightness-105 cursor-pointer"
-          >
-            Start Daily Quest
-          </motion.button>
+          {isLocked ? (
+            <div className="w-full py-4 px-5 rounded-2xl bg-slate-950 border border-amber-400/30 flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-300">
+                <Clock className="w-4 h-4" /> Today&apos;s Challenge Completed
+              </div>
+              <div className="text-2xl font-black font-mono text-white tracking-wider">
+                {formatCountdown(remainingMs)}
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Next Daily Challenge unlocks automatically after 24 hours.
+              </p>
+            </div>
+          ) : (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={startChallenge}
+              className="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-orange-950/40 hover:brightness-105 cursor-pointer"
+            >
+              Start Daily Quest
+            </motion.button>
+          )}
         </div>
       )}
 
@@ -197,11 +234,17 @@ export const DailyChallenge: React.FC<DailyChallengeProps> = ({
             You solved all daily challenges with flying colors!
           </p>
 
-          <div className="flex justify-center gap-6 bg-slate-950 p-4 rounded-2xl border border-white/5">
+          <div className="flex flex-wrap justify-center gap-6 bg-slate-950 p-4 rounded-2xl border border-white/5">
             <div className="flex flex-col items-center">
               <span className="text-xs text-slate-400">Streak Extended</span>
               <span className="text-base font-black text-amber-400 flex items-center gap-1">
                 <Flame className="w-4 h-4 fill-amber-500/25" /> {currentStreak + 1} Days
+              </span>
+            </div>
+            <div className="flex flex-col items-center border-l border-white/10 pl-5">
+              <span className="text-xs text-slate-400">Next Challenge In</span>
+              <span className="text-base font-black font-mono text-cyan-300 flex items-center gap-1">
+                <Clock className="w-4 h-4" /> {formatCountdown(remainingMs || DAILY_COOLDOWN_MS)}
               </span>
             </div>
           </div>
