@@ -1,14 +1,40 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Download, Target, Star, Coins, User, BarChart2, Shield, Settings, Brain, Award, Calendar, LogOut } from 'lucide-react';
+import {
+  Target,
+  Star,
+  Coins,
+  User,
+  BarChart2,
+  Settings,
+  Brain,
+  Award,
+  Calendar,
+  LogOut,
+  ShoppingBag,
+  BookOpen,
+  Play,
+  Sparkles,
+  Download,
+} from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 
-import { ShoppingBag, BookOpen } from 'lucide-react';
-
 interface LobbyViewProps {
   profile: PlayerProfile;
-  onSelectPage: (page: 'number-guess' | 'maths' | 'brain' | 'daily' | 'achievements' | 'progress' | 'profile' | 'parent' | 'settings' | 'shop' | 'info') => void;
+  onSelectPage: (
+    page:
+      | 'number-guess'
+      | 'maths'
+      | 'brain'
+      | 'daily'
+      | 'achievements'
+      | 'progress'
+      | 'profile'
+      | 'settings'
+      | 'shop'
+      | 'info'
+  ) => void;
   onInstall?: () => void;
   onLogout?: () => void;
 }
@@ -24,125 +50,164 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     onSelectPage(pageName);
   };
 
-  const CARD_ITEMS = [
-    {
-      id: 'number-guess' as const,
-      title: 'Number Guess',
-      desc: 'Guess the hidden code!',
-      icon: <Target className="w-8 h-8 text-cyan-300" />,
-      color: 'from-cyan-500/20 via-slate-900/80 to-slate-950/90 border-cyan-400/30 hover:border-cyan-300',
-    },
+  const xpNeeded = Math.max(100, profile.level * 100);
+  const xpPercent = Math.min(100, Math.round((profile.xp / xpNeeded) * 100));
+
+  const CORE_MODES = [
     {
       id: 'maths' as const,
       title: 'Maths Academy',
-      desc: 'Quizzes on 20+ topics!',
-      icon: <Award className="w-8 h-8 text-emerald-300" />,
-      color: 'from-emerald-500/20 via-slate-900/80 to-slate-950/90 border-emerald-400/30 hover:border-emerald-300',
+      desc: '20+ interactive math topics',
+      badge: 'Practice',
+      icon: <Award className="w-6 h-6 text-emerald-300" />,
+      style:
+        'from-emerald-500/20 via-slate-900/90 to-slate-950 border-emerald-400/30 hover:border-emerald-300/70',
+      badgeStyle: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
     },
     {
       id: 'brain' as const,
       title: 'Brain Games',
-      desc: 'Cognitive memory, sequence tests',
-      icon: <Brain className="w-8 h-8 text-fuchsia-300" />,
-      color: 'from-fuchsia-500/20 via-slate-900/80 to-slate-950/90 border-fuchsia-400/30 hover:border-fuchsia-300',
+      desc: 'Memory, pattern & speed tests',
+      badge: 'Reflex',
+      icon: <Brain className="w-6 h-6 text-fuchsia-300" />,
+      style:
+        'from-fuchsia-500/20 via-slate-900/90 to-slate-950 border-fuchsia-400/30 hover:border-fuchsia-300/70',
+      badgeStyle: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/30',
     },
     {
       id: 'daily' as const,
       title: 'Daily Challenge',
-      desc: 'Earn special gold badges!',
-      icon: <Calendar className="w-8 h-8 text-amber-300" />,
-      color: 'from-amber-500/20 via-slate-900/80 to-slate-950/90 border-amber-400/30 hover:border-amber-300',
+      desc: 'Keep your daily streak alive',
+      badge: 'Bonus',
+      icon: <Calendar className="w-6 h-6 text-amber-300" />,
+      style:
+        'from-amber-500/20 via-slate-900/90 to-slate-950 border-amber-400/30 hover:border-amber-300/70',
+      badgeStyle: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+    },
+  ];
+
+  const DOCK_ITEMS = [
+    {
+      id: 'shop' as const,
+      label: 'Shop',
+      sub: 'Mascots & Hints',
+      icon: <ShoppingBag className="w-5 h-5 text-amber-300" />,
+      accent: 'hover:border-amber-400/50 bg-amber-500/10 border-amber-400/20',
     },
     {
       id: 'progress' as const,
-      title: 'Overall Progress',
-      desc: 'Accuracy, speed & reports',
-      icon: <BarChart2 className="w-8 h-8 text-sky-300" />,
-      color: 'from-sky-500/20 via-slate-900/80 to-slate-950/90 border-sky-400/30 hover:border-sky-300',
+      label: 'Progress',
+      sub: 'Stats & Speed',
+      icon: <BarChart2 className="w-5 h-5 text-sky-300" />,
+      accent: 'hover:border-sky-400/50 bg-sky-500/10 border-sky-400/20',
     },
     {
       id: 'achievements' as const,
-      title: 'Achievements',
-      desc: 'Badges & trophy cabinet',
-      icon: <Award className="w-8 h-8 text-yellow-400" />,
-      color: 'from-yellow-600/20 to-yellow-900/30 border-yellow-500/20 hover:border-yellow-400',
+      label: 'Trophies',
+      sub: 'Badges Earned',
+      icon: <Award className="w-5 h-5 text-yellow-300" />,
+      accent: 'hover:border-yellow-400/50 bg-yellow-500/10 border-yellow-400/20',
     },
     {
-      id: 'profile' as const,
-      title: 'Mascot Profile',
-      desc: 'Select nickname & mascot',
-      icon: <User className="w-8 h-8 text-teal-400" />,
-      color: 'from-teal-600/20 to-teal-900/30 border-teal-500/20 hover:border-teal-400',
-    },
-    {
-      id: 'parent' as const,
-      title: 'Parent Mode',
-      desc: 'Analytics & screen limits',
-      icon: <Shield className="w-8 h-8 text-rose-400" />,
-      color: 'from-rose-600/20 to-rose-900/30 border-rose-500/20 hover:border-rose-400',
-    },
-    {
-      id: 'settings' as const,
-      title: 'App Settings',
-      desc: 'Sound & language options',
-      icon: <Settings className="w-8 h-8 text-slate-400" />,
-      color: 'from-slate-600/20 to-slate-900/30 border-slate-500/20 hover:border-slate-400',
+      id: 'info' as const,
+      label: 'Guide',
+      sub: 'Rules & Privacy',
+      icon: <BookOpen className="w-5 h-5 text-teal-300" />,
+      accent: 'hover:border-teal-400/50 bg-teal-500/10 border-teal-400/20',
     },
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 flex flex-col gap-6">
-      
-      {/* App Branding Title */}
-      <div className="text-center py-2">
-        <motion.h1
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="text-4xl sm:text-5xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 select-none drop-shadow-md"
-        >
-          🧠 KK MINDFORGE
-        </motion.h1>
-        <p className="text-slate-400 text-xs sm:text-sm font-bold uppercase tracking-widest mt-1">
-          Interactive Math & Logic Challenges for Kids
-        </p>
-      </div>
-
-      {/* Top Profile Summary Bar */}
-      <motion.div
-        initial={{ opacity: 0, y: -15 }}
+    <div className="w-full max-w-4xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-5">
+      {/* Top Game HUD Bar */}
+      <motion.header
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-3xl bg-slate-950/80 border border-white/10 shadow-xl backdrop-blur-md"
+        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-slate-950/85 border border-white/10 shadow-xl backdrop-blur-xl"
       >
-        <div className="flex items-center gap-3">
-          <div className="text-3xl p-1 bg-white/5 rounded-full border border-white/10 w-11 h-11 flex items-center justify-center">
+        {/* Left: Player Avatar & Level */}
+        <button
+          type="button"
+          onClick={() => launchPage('profile')}
+          className="flex items-center gap-3 text-left group cursor-pointer"
+          title="Edit Mascot & Profile"
+        >
+          <div className="relative text-2xl sm:text-3xl bg-white/5 group-hover:bg-white/10 rounded-2xl border border-white/15 w-11 h-11 flex items-center justify-center transition">
             {profile.avatar}
-          </div>
-          <div>
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5 leading-none">
-              {profile.name}
-            </h3>
-            <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest leading-none">
-              Level {profile.level} Learner
+            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-indigo-600 text-[9px] font-black text-white border border-slate-950">
+              {profile.level}
             </span>
           </div>
-        </div>
+          <div className="min-w-0">
+            <div className="font-black text-sm text-white truncate max-w-[130px] sm:max-w-[180px] flex items-center gap-1">
+              {profile.name || 'Player'}
+              <User className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition" />
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300"
+                  style={{ width: `${xpPercent}%` }}
+                />
+              </div>
+              <span className="text-[10px] font-bold text-slate-400">
+                Lv.{profile.level}
+              </span>
+            </div>
+          </div>
+        </button>
 
-        {/* Currency/Streak tracker */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-amber-300" title="Hint Tokens">
+        {/* Right: Currency HUD + Top-Right Settings & Logout */}
+        <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
+          <div
+            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-amber-300"
+            title="Hint Bulbs"
+          >
             💡 {profile.hintTokens ?? 0}
           </div>
-          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-yellow-400">
-            <Coins className="w-4 h-4" /> {profile.coins}
+          <div
+            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-yellow-400"
+            title="Coins"
+          >
+            <Coins className="w-3.5 h-3.5" /> {profile.coins}
           </div>
-          <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-amber-400">
-            <Star className="w-4 h-4 fill-amber-500/10" /> {profile.stars}
+          <div
+            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-amber-400"
+            title="Stars"
+          >
+            <Star className="w-3.5 h-3.5 fill-amber-400/20" /> {profile.stars}
           </div>
           {profile.streak > 0 && (
-            <div className="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 text-xs font-black text-orange-400">
-              ⚡ {profile.streak}d
+            <div
+              className="hidden sm:flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-orange-400"
+              title="Daily Streak"
+            >
+              🔥 {profile.streak}d
             </div>
           )}
+
+          {onInstall && (
+            <button
+              type="button"
+              onClick={onInstall}
+              className="p-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 transition cursor-pointer"
+              title="Install App"
+              aria-label="Install App"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => launchPage('settings')}
+            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 transition cursor-pointer"
+            title="Settings"
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+
           {onLogout && (
             <button
               type="button"
@@ -150,78 +215,118 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 soundFx.playClick(500);
                 onLogout();
               }}
-              className="flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 px-3 py-1.5 rounded-xl border border-rose-500/30 text-xs font-black text-rose-300 transition cursor-pointer"
+              className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
               title="Logout"
+              aria-label="Logout"
             >
-              <LogOut className="w-3.5 h-3.5" /> Logout
+              <LogOut className="w-4 h-4" />
             </button>
           )}
         </div>
-      </motion.div>
+      </motion.header>
 
-      {/* Main Dash Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {CARD_ITEMS.map((item, idx) => (
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: idx * 0.05, type: 'spring', stiffness: 260, damping: 20 }}
-            whileHover={{ scale: 1.04, y: -6, rotate: 0.5 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => launchPage(item.id)}
-            className={`p-5 rounded-3xl bg-gradient-to-br backdrop-blur-xl border hover:shadow-2xl hover:shadow-cyan-500/15 transition-all duration-300 cursor-pointer flex flex-col gap-4 relative overflow-hidden group ${item.color}`}
-          >
-            <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/5 rounded-full blur-2xl group-hover:bg-white/10 transition-colors pointer-events-none" />
-            <div className="p-3 bg-black/25 rounded-2xl border border-white/10 w-fit group-hover:scale-110 transition-transform duration-300">
-              {item.icon}
+      {/* Compact Game Title Banner */}
+      <div className="text-center pt-1">
+        <motion.h1
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-3xl sm:text-4xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 select-none"
+        >
+          🧠 KK MINDFORGE
+        </motion.h1>
+        <p className="text-slate-400 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] mt-1">
+          Play • Think • Level Up
+        </p>
+      </div>
+
+      {/* Center Featured Primary CTA: Number Guess */}
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        whileHover={{ scale: 1.015, y: -3 }}
+        whileTap={{ scale: 0.985 }}
+        onClick={() => launchPage('number-guess')}
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-blue-600/30 via-indigo-900/60 to-slate-950 border border-cyan-400/40 shadow-2xl shadow-cyan-500/15 cursor-pointer group"
+      >
+        <div className="absolute -top-16 -right-16 w-48 h-48 bg-cyan-400/15 rounded-full blur-3xl group-hover:bg-cyan-400/25 transition pointer-events-none" />
+        <div className="relative flex flex-col sm:flex-row items-center justify-between gap-5">
+          <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+            <div className="p-4 rounded-2xl bg-cyan-500/20 border border-cyan-300/30 shadow-inner group-hover:scale-105 transition-transform">
+              <Target className="w-10 h-10 text-cyan-300" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white leading-tight">{item.title}</h3>
-              <p className="text-xs text-slate-300/90 mt-1 leading-relaxed">{item.desc}</p>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] font-black uppercase tracking-widest text-cyan-200 mb-1.5">
+                <Sparkles className="w-3 h-3" /> Level {profile.highestLevelUnlocked} / 10,000
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Number Guess Arena
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                Crack secret numbers with math clues. Earn +1 ⭐, +10 🪙 &amp; +1 💡 every win!
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 text-slate-950 font-black text-sm uppercase tracking-widest shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 shrink-0 group-hover:brightness-110 transition">
+            <Play className="w-4 h-4 fill-slate-950" /> Play Now
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Core Game Modes Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        {CORE_MODES.map((mode, idx) => (
+          <motion.div
+            key={mode.id}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 * (idx + 1) }}
+            whileHover={{ scale: 1.03, y: -4 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={() => launchPage(mode.id)}
+            className={`p-5 rounded-3xl bg-gradient-to-br border backdrop-blur-xl cursor-pointer flex flex-col justify-between gap-4 transition-all shadow-lg ${mode.style}`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="p-2.5 rounded-2xl bg-black/30 border border-white/10">
+                {mode.icon}
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${mode.badgeStyle}`}
+              >
+                {mode.badge}
+              </span>
+            </div>
+            <div>
+              <h3 className="text-base font-black text-white">{mode.title}</h3>
+              <p className="text-xs text-slate-300/90 mt-1">{mode.desc}</p>
             </div>
           </motion.div>
         ))}
       </div>
 
-      {/* Rewards Shop & Player Guide Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <motion.div
-          whileHover={{ scale: 1.02, y: -3 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => launchPage('shop')}
-          className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-amber-500/20 via-orange-500/10 to-yellow-500/15 backdrop-blur-xl border border-amber-400/30 hover:shadow-xl hover:shadow-amber-500/10 transition-all cursor-pointer flex items-center gap-4 group"
-        >
-          <div className="p-3 bg-black/30 rounded-2xl border border-amber-400/30 text-amber-300 group-hover:scale-110 transition-transform">
-            <ShoppingBag className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-base font-black text-white leading-tight">Rewards Shop</h3>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Spend {profile.coins} Coins on Hero Mascots &amp; Hint Tokens ({profile.hintTokens ?? 0} in bag)
-            </p>
-          </div>
-        </motion.div>
-
-        <motion.div
-          whileHover={{ scale: 1.02, y: -3 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => launchPage('info')}
-          className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-teal-500/20 via-emerald-500/10 to-cyan-500/15 backdrop-blur-xl border border-teal-400/30 hover:shadow-xl hover:shadow-teal-500/10 transition-all cursor-pointer flex items-center gap-4 group"
-        >
-          <div className="p-3 bg-black/30 rounded-2xl border border-teal-400/30 text-teal-300 group-hover:scale-110 transition-transform">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-base font-black text-white leading-tight">How to Play &amp; Privacy</h3>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Game Rules, Hint Guide, Parent PIN &amp; Privacy Policy
-            </p>
-          </div>
-        </motion.div>
+      {/* Bottom Compact Utility Dock */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+        {DOCK_ITEMS.map(item => (
+          <motion.button
+            key={item.id}
+            type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={() => launchPage(item.id)}
+            className={`p-3.5 rounded-2xl border backdrop-blur-md flex items-center gap-3 text-left transition cursor-pointer ${item.accent}`}
+          >
+            <div className="p-2 rounded-xl bg-black/35 border border-white/10 shrink-0">
+              {item.icon}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-black text-white truncate">{item.label}</div>
+              <div className="text-[10px] text-slate-400 truncate">{item.sub}</div>
+            </div>
+          </motion.button>
+        ))}
       </div>
-
     </div>
   );
 };
+
 export default LobbyView;
