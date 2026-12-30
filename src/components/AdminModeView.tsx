@@ -1,33 +1,70 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Shield, Key, Search, Trash2, ArrowLeft, Database, Wifi, UserCheck, Award } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
+import { firebaseAuth, googleProvider, isFirebaseConfigured } from '../utils/firebaseClient';
+import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 
 interface AdminModeViewProps {
   onBack: () => void;
 }
 
 export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loginError, setLoginError] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Partial<PlayerProfile>[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (username === 'KRISHNA' && password === 'krishnakumar@#$12') {
-      soundFx.playCorrect();
-      setIsLoggedIn(true);
-      setLoginError(false);
-      fetchProfiles();
-    } else {
+  const configuredAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL || '').trim().toLowerCase();
+
+  const authorizeUser = (email: string | null | undefined) => {
+    if (configuredAdminEmail && (!email || email.toLowerCase() !== configuredAdminEmail)) {
       soundFx.playHeartLoss();
-      setLoginError(true);
-      setTimeout(() => setLoginError(false), 800);
+      setAuthError('This Google account is not authorized for Admin access.');
+      return;
+    }
+    soundFx.playCorrect();
+    setIsLoggedIn(true);
+    setAuthError(null);
+    fetchProfiles();
+  };
+
+  const handleFirebaseAdminSignIn = async () => {
+    setAuthError(null);
+    soundFx.playClick(600);
+    if (!isFirebaseConfigured || !firebaseAuth) {
+      setAuthError('Firebase Authentication is not configured.');
+      return;
+    }
+    try {
+      if (firebaseAuth.currentUser) {
+        authorizeUser(firebaseAuth.currentUser.email);
+        return;
+      }
+      if (Capacitor.isNativePlatform()) {
+        const result = await FirebaseAuthentication.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (idToken) {
+          const cred = GoogleAuthProvider.credential(idToken);
+          const signedIn = await signInWithCredential(firebaseAuth, cred);
+          authorizeUser(signedIn.user.email);
+          return;
+        }
+        if (result.user) {
+          authorizeUser(result.user.email);
+          return;
+        }
+        setAuthError('Google sign-in did not return credentials.');
+        return;
+      }
+      const cred = await signInWithPopup(firebaseAuth, googleProvider);
+      authorizeUser(cred.user.email);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Admin authentication failed.');
     }
   };
 
@@ -98,54 +135,28 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-                Admin Username
-              </label>
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                placeholder="Enter username"
-                className={`w-full px-4 py-3 rounded-xl bg-black border text-white focus:outline-none font-bold ${
-                  loginError ? 'border-rose-500 animate-shake' : 'border-white/10 focus:border-indigo-500'
-                }`}
-              />
-            </div>
+          <div className="flex flex-col gap-4">
+            <p className="text-xs text-slate-300 text-center leading-relaxed">
+              Sign in with your authorized Google account via Firebase Authentication to inspect
+              local device profiles.
+            </p>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className={`w-full px-4 py-3 rounded-xl bg-black border text-white focus:outline-none font-mono ${
-                  loginError ? 'border-rose-500 animate-shake' : 'border-white/10 focus:border-indigo-500'
-                }`}
-              />
-            </div>
-
-            {loginError && (
-              <p className="text-xs text-rose-400 font-bold text-center">
-                ❌ Invalid admin username or password!
+            {authError && (
+              <p className="text-xs text-rose-400 font-bold text-center bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5">
+                {authError}
               </p>
             )}
 
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              type="submit"
-              className="w-full py-3.5 mt-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-indigo-900/20"
+              type="button"
+              onClick={handleFirebaseAdminSignIn}
+              className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-indigo-900/20"
             >
-              Sign In
+              Verify with Google
             </motion.button>
-          </form>
+          </div>
 
           <button
             onClick={onBack}
@@ -174,8 +185,6 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
           onClick={() => {
             soundFx.playClick(500);
             setIsLoggedIn(false);
-            setUsername('');
-            setPassword('');
           }}
           className="self-start sm:self-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-widest transition cursor-pointer flex items-center gap-2 border border-white/5"
         >

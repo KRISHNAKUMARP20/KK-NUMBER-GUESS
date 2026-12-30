@@ -39,7 +39,22 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
 
   const currentBrowser = detectBrowser();
 
+  const hasConfiguredPin = Boolean(profile.parentPin && profile.parentPin.length === 4);
+
   const checkPin = () => {
+    if (!hasConfiguredPin) {
+      if (pinInput.length === 4) {
+        soundFx.playCorrect();
+        onUpdatePin(pinInput);
+        setIsAuthenticated(true);
+        setPinError(false);
+      } else {
+        soundFx.playHeartLoss();
+        setPinError(true);
+        setTimeout(() => setPinError(false), 800);
+      }
+      return;
+    }
     if (pinInput === profile.parentPin) {
       soundFx.playCorrect();
       setIsAuthenticated(true);
@@ -110,8 +125,14 @@ export const ParentModeView: React.FC<ParentModeViewProps> = ({
           >
             <div>
               <Shield className="w-12 h-12 mx-auto text-rose-400 animate-pulse" />
-              <h3 className="text-xl font-black text-white mt-3">Parental Verification</h3>
-              <p className="text-xs text-slate-400 mt-1">Enter your 4-digit PIN to access dashboards. (Default: 1234)</p>
+              <h3 className="text-xl font-black text-white mt-3">
+                {hasConfiguredPin ? 'Parental Verification' : 'Create Parent PIN'}
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                {hasConfiguredPin
+                  ? 'Enter your 4-digit PIN to access parent controls.'
+                  : 'Set a private 4-digit PIN to protect parent controls.'}
+              </p>
             </div>
 
             <div className="flex flex-col gap-4">

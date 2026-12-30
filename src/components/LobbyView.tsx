@@ -298,7 +298,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <div>
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] sm:text-xs font-black uppercase tracking-widest text-cyan-200">
-                    <Sparkles className="w-3.5 h-3.5" /> {t(lang, 'level')} {profile.highestLevelUnlocked} / 10,000
+                    <Sparkles className="w-3.5 h-3.5" /> {t(lang, 'level')}{' '}
+                    {(catProg.easy ?? 0) + (catProg.medium ?? 0) + (catProg.hard ?? 0) + (catProg.extreme ?? 0)} / 6,300
                   </div>
                   <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] sm:text-xs font-black text-slate-200">
                     {t(lang, 'levelsSummary')}

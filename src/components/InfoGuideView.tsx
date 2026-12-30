@@ -76,13 +76,13 @@ export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white">How to Play KK MindForge</h2>
-              <p className="text-xs text-slate-400">Everything you need to climb 10,000 math and logic levels.</p>
+              <p className="text-xs text-slate-400">Everything you need to climb 6,300 math and logic levels.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-              <h3 className="text-sm font-black text-blue-300 mb-1">1. Number Guess (10,000 Levels)</h3>
+              <h3 className="text-sm font-black text-blue-300 mb-1">1. Number Guess (6,300 Levels)</h3>
               <p className="text-slate-300">
                 Read the secret clue at the top, type a number inside the allowed range, and watch heat hints
                 (Burning, Hot, Warm, Cool, Cold) plus High/Low arrows to zero in before hearts run out.
@@ -107,9 +107,8 @@ export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
               <h3 className="text-sm font-black text-emerald-300 mb-1">4. Daily Streak & Parent Mode</h3>
               <p className="text-slate-300">
-                Solve the Daily Challenge each day to build your streak. Parents can tap Parent Mode (default PIN:
-                <span className="font-mono text-white font-bold"> 1234</span>) to set daily screen-time limits and
-                customize access rules.
+                Solve the Daily Challenge each day to build your streak (with a 24-hour cooldown between
+                daily quests) and earn bonus Coins and Stars.
               </p>
             </div>
           </div>

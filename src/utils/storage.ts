@@ -37,7 +37,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
     weakAreas: [],
     subjectStats: {},
   },
-  parentPin: '1234',
+  parentPin: '',
   screenTimeLimitMinutes: 60,
   soundEnabled: true,
   musicEnabled: true,

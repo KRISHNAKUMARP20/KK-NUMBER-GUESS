@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "241485230685",
+    "project_id": "number-guess-e4191",
+    "storage_bucket": "number-guess-e4191.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241485230685:android:2ec520aff6648441bb53b4",
+        "android_client_info": {
+          "package_name": "kkguess.vercel.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "241485230685-sb3077facf49hcsttn52s872c6fkf81i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kkguess.vercel.app",
+            "certificate_hash": "dea302ba02fc30bb1b40d98dc8371b28040b091e"
+          }
+        },
+        {
+          "client_id": "241485230685-1f531qv7p7onudhmkibcfl7muijgithl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAY2vFaAwAv1CgU8M4qIMt1eRi5sabT0ZI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "241485230685-1f531qv7p7onudhmkibcfl7muijgithl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
