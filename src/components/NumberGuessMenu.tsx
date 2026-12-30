@@ -66,7 +66,12 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
   };
 
   const claimedSet = new Set(completedCategories);
+  const easyDone = claimedSet.has('easy') || highestLevel > 1;
+  const mediumDone = claimedSet.has('medium') || highestLevel > 2;
+  const hardDone = claimedSet.has('hard') || highestLevel > 3;
+  const extremeDone = claimedSet.has('extreme') || highestLevel > 4;
   const totalBonusClaimed = claimedSet.size * 5;
+  const allCategoriesDone = easyDone && mediumDone && hardDone && extremeDone;
 
   return (
     <div className="w-full max-w-2xl mx-auto px-4 py-8 flex flex-col gap-5">
@@ -104,15 +109,22 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
         </span>
         <button
           type="button"
+          disabled={allCategoriesDone}
           onClick={() => {
-            const nextLevel = highestLevel + 1;
+            if (allCategoriesDone) return;
             const diff: 'easy' | 'medium' | 'hard' | 'extreme' =
-              nextLevel <= 1 ? 'easy' : nextLevel === 2 ? 'medium' : nextLevel === 3 ? 'hard' : 'extreme';
+              !easyDone ? 'easy' : !mediumDone ? 'medium' : !hardDone ? 'hard' : 'extreme';
             launchPreset(diff);
           }}
-          className="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 font-black transition cursor-pointer"
+          className={`px-3.5 py-1.5 rounded-xl border font-black transition ${
+            allCategoriesDone
+              ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 cursor-default'
+              : 'bg-cyan-500/15 hover:bg-cyan-500/25 border-cyan-400/30 text-cyan-300 cursor-pointer'
+          }`}
         >
-          {t(language, 'resumeNext')}: {t(language, 'level')} {highestLevel + 1} →
+          {allCategoriesDone
+            ? `✓ All Completed`
+            : `${t(language, 'resumeNext')}: ${t(language, 'level')} ${highestLevel} →`}
         </button>
       </div>
 
@@ -120,14 +132,16 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Easy */}
         <motion.div
-          whileHover={{ scale: 1.02 }}
-          onClick={() => launchPreset('easy')}
-          className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/70 border border-emerald-500/20 hover:border-emerald-500/40 transition cursor-pointer flex flex-col gap-3 group relative overflow-hidden"
+          whileHover={!easyDone ? { scale: 1.02 } : undefined}
+          onClick={() => !easyDone && launchPreset('easy')}
+          className={`p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/70 border border-emerald-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
+            easyDone ? 'opacity-65 cursor-not-allowed' : 'hover:border-emerald-500/40 cursor-pointer'
+          }`}
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              {t(language, 'easy')}
+              {t(language, 'easy')} {easyDone ? '✓' : ''}
             </span>
             <Award className="w-5 h-5 text-emerald-400" />
           </div>
@@ -146,18 +160,22 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Medium */}
         <motion.div
-          whileHover={highestLevel >= 1 ? { scale: 1.02 } : undefined}
-          onClick={() => highestLevel >= 1 && launchPreset('medium')}
+          whileHover={easyDone && !mediumDone ? { scale: 1.02 } : undefined}
+          onClick={() => easyDone && !mediumDone && launchPreset('medium')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-blue-950/40 to-slate-900/70 border border-blue-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            highestLevel >= 1 ? 'hover:border-blue-500/40 cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+            !easyDone
+              ? 'opacity-50 cursor-not-allowed grayscale'
+              : mediumDone
+              ? 'opacity-65 cursor-not-allowed'
+              : 'hover:border-blue-500/40 cursor-pointer'
           }`}
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {t(language, 'medium')} {highestLevel < 1 ? '🔒' : highestLevel >= 2 ? '✓' : ''}
+              {t(language, 'medium')} {!easyDone ? '🔒' : mediumDone ? '✓' : ''}
             </span>
-            {highestLevel < 1 ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-blue-400" />}
+            {!easyDone ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-blue-400" />}
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'adeptThinker')}</h3>
@@ -174,18 +192,22 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Hard */}
         <motion.div
-          whileHover={highestLevel >= 2 ? { scale: 1.02 } : undefined}
-          onClick={() => highestLevel >= 2 && launchPreset('hard')}
+          whileHover={mediumDone && !hardDone ? { scale: 1.02 } : undefined}
+          onClick={() => mediumDone && !hardDone && launchPreset('hard')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-purple-950/40 to-slate-900/70 border border-purple-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            highestLevel >= 2 ? 'hover:border-purple-500/40 cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+            !mediumDone
+              ? 'opacity-50 cursor-not-allowed grayscale'
+              : hardDone
+              ? 'opacity-65 cursor-not-allowed'
+              : 'hover:border-purple-500/40 cursor-pointer'
           }`}
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              {t(language, 'hard')} {highestLevel < 2 ? '🔒' : highestLevel >= 3 ? '✓' : ''}
+              {t(language, 'hard')} {!mediumDone ? '🔒' : hardDone ? '✓' : ''}
             </span>
-            {highestLevel < 2 ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-purple-400" />}
+            {!mediumDone ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-purple-400" />}
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'logicianQuest')}</h3>
@@ -202,18 +224,22 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Extreme */}
         <motion.div
-          whileHover={highestLevel >= 3 ? { scale: 1.02 } : undefined}
-          onClick={() => highestLevel >= 3 && launchPreset('extreme')}
+          whileHover={hardDone && !extremeDone ? { scale: 1.02 } : undefined}
+          onClick={() => hardDone && !extremeDone && launchPreset('extreme')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-rose-950/40 to-slate-900/70 border border-rose-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            highestLevel >= 3 ? 'hover:border-rose-500/40 cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+            !hardDone
+              ? 'opacity-50 cursor-not-allowed grayscale'
+              : extremeDone
+              ? 'opacity-65 cursor-not-allowed'
+              : 'hover:border-rose-500/40 cursor-pointer'
           }`}
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-500/30 ${highestLevel >= 3 ? 'animate-pulse' : ''}`}>
-              {t(language, 'extreme')} {highestLevel < 3 ? '🔒' : highestLevel >= 4 ? '✓' : ''}
+            <span className={`px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-500/30 ${hardDone && !extremeDone ? 'animate-pulse' : ''}`}>
+              {t(language, 'extreme')} {!hardDone ? '🔒' : extremeDone ? '✓' : ''}
             </span>
-            {highestLevel < 3 ? <Lock className="w-5 h-5 text-slate-400" /> : <ShieldAlert className="w-5 h-5 text-rose-400 animate-bounce" />}
+            {!hardDone ? <Lock className="w-5 h-5 text-slate-400" /> : <ShieldAlert className={`w-5 h-5 text-rose-400 ${!extremeDone ? 'animate-bounce' : ''}`} />}
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'mindBreaker')}</h3>

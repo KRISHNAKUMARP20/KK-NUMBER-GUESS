@@ -323,8 +323,7 @@ export default function App() {
       let xpEarned = won ? 50 : 10;
       let coinsEarned = won ? 10 : 0;
       let starsEarned = won ? 1 : 0;
-      const nextCorrectCount = prev.progress.correctAnswers + (won ? 1 : 0);
-      const milestoneHints = won && nextCorrectCount % 5 === 0 ? 5 : 0;
+      const milestoneHints = won ? 1 : 0;
       let hintsEarned = milestoneHints + bonusCategoryHints;
 
       let nextXp = prev.xp + xpEarned;
@@ -398,8 +397,7 @@ export default function App() {
       nextSubjectStats[topic].correct += correct ? 1 : 0;
       nextSubjectStats[topic].totalTimeSeconds += 5; // simulated speed average
 
-      const nextCorrectCount = prev.progress.correctAnswers + (correct ? 1 : 0);
-      const milestoneHints = correct && nextCorrectCount % 5 === 0 ? 5 : 0;
+      const milestoneHints = correct ? 1 : 0;
 
       return {
         ...prev,
