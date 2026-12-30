@@ -21,6 +21,12 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   unlockedAvatars: [...STARTER_AVATARS],
   hintTokens: 0,
   completedCategories: [],
+  categoryProgress: {
+    easy: 0,
+    medium: 0,
+    hard: 0,
+    extreme: 0,
+  },
   progress: {
     totalQuestionsSolved: 0,
     correctAnswers: 0,
@@ -68,6 +74,10 @@ export function loadProfile(): PlayerProfile {
         completedCategories: Array.isArray(parsed.completedCategories)
           ? parsed.completedCategories
           : [],
+        categoryProgress: {
+          ...DEFAULT_PROFILE.categoryProgress,
+          ...(parsed.categoryProgress || {}),
+        },
         language:
           parsed.language === 'en' ||
           parsed.language === 'ta' ||

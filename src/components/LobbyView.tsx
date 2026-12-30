@@ -54,12 +54,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   const lang = profile.language;
   const completedCats = new Set(profile.completedCategories || []);
-  const bothStarterDone = completedCats.has('easy') && completedCats.has('medium');
-  const tierPreview: { id: 'easy' | 'medium' | 'hard' | 'extreme'; labelKey: string; unlocked: boolean }[] = [
-    { id: 'easy', labelKey: 'easy', unlocked: true },
-    { id: 'medium', labelKey: 'medium', unlocked: true },
-    { id: 'hard', labelKey: 'hard', unlocked: bothStarterDone },
-    { id: 'extreme', labelKey: 'extreme', unlocked: bothStarterDone },
+  const catProg = profile.categoryProgress || { easy: 0, medium: 0, hard: 0, extreme: 0 };
+  const bothStarterDone =
+    (completedCats.has('easy') || catProg.easy >= 50) &&
+    (completedCats.has('medium') || catProg.medium >= 250);
+  const tierPreview: {
+    id: 'easy' | 'medium' | 'hard' | 'extreme';
+    labelKey: string;
+    unlocked: boolean;
+    doneCount: number;
+    totalCount: number;
+  }[] = [
+    { id: 'easy', labelKey: 'easy', unlocked: true, doneCount: catProg.easy ?? 0, totalCount: 50 },
+    { id: 'medium', labelKey: 'medium', unlocked: true, doneCount: catProg.medium ?? 0, totalCount: 250 },
+    { id: 'hard', labelKey: 'hard', unlocked: bothStarterDone, doneCount: catProg.hard ?? 0, totalCount: 1000 },
+    { id: 'extreme', labelKey: 'extreme', unlocked: bothStarterDone, doneCount: catProg.extreme ?? 0, totalCount: 5000 },
   ];
 
   const CORE_MODES = [
@@ -316,7 +325,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                             : 'bg-black/30 border-white/10 text-slate-500'
                         }`}
                       >
-                        {t(lang, tier.labelKey)} {done ? '✓' : unlocked ? '•' : '🔒'}
+                        {t(lang, tier.labelKey)} {tier.doneCount}/{tier.totalCount} {done ? '✓' : unlocked ? '' : '🔒'}
                       </span>
                     );
                   })}

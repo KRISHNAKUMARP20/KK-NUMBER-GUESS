@@ -9,7 +9,7 @@ import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import RewardsShopView from './components/RewardsShopView';
 import InfoGuideView from './components/InfoGuideView';
 import { t } from './utils/i18n';
-import { buildCategoryLevelConfig, generateLevelConfig } from './utils/levelEngine';
+import { buildCategoryLevelConfig, CATEGORY_CONFIG, generateLevelConfig } from './utils/levelEngine';
 
 import { ParticleBackground } from './components/ParticleBackground';
 import { LobbyView } from './components/LobbyView';
@@ -304,20 +304,29 @@ export default function App() {
       }
 
       // Gamification rewards on winning a number guess + 5 free bulbs per completed category (20 total)
-      const categoryMap: Record<number, 'easy' | 'medium' | 'hard' | 'extreme'> = {
-        1: 'easy',
-        2: 'medium',
-        3: 'hard',
-        4: 'extreme',
-      };
-      const completedCat =
-        won && activeLevelConfig ? categoryMap[activeLevelConfig.levelNumber] : undefined;
+      const prevCatProgress = prev.categoryProgress || { easy: 0, medium: 0, hard: 0, extreme: 0 };
+      const activeCat = activeLevelConfig?.category;
+      const nextCatProgress = { ...prevCatProgress };
+      let completedCatNow: 'easy' | 'medium' | 'hard' | 'extreme' | undefined;
+
+      if (won && activeLevelConfig && activeCat) {
+        const totalForCat = CATEGORY_CONFIG[activeCat].totalLevels;
+        const updatedCount = Math.min(
+          totalForCat,
+          Math.max(prevCatProgress[activeCat] ?? 0, activeLevelConfig.levelNumber)
+        );
+        nextCatProgress[activeCat] = updatedCount;
+        if (updatedCount >= totalForCat) {
+          completedCatNow = activeCat;
+        }
+      }
+
       const prevCompleted = prev.completedCategories || [];
-      const isFirstCatCompletion = Boolean(completedCat && !prevCompleted.includes(completedCat));
+      const isFirstCatCompletion = Boolean(completedCatNow && !prevCompleted.includes(completedCatNow));
       const bonusCategoryHints = isFirstCatCompletion ? 5 : 0;
       const nextCompletedCategories =
-        isFirstCatCompletion && completedCat
-          ? [...prevCompleted, completedCat]
+        isFirstCatCompletion && completedCatNow
+          ? [...prevCompleted, completedCatNow]
           : prevCompleted;
 
       let xpEarned = won ? 50 : 10;
@@ -341,6 +350,7 @@ export default function App() {
         losses: nextLosses,
         highestLevelUnlocked: nextHighest,
         completedCategories: nextCompletedCategories,
+        categoryProgress: nextCatProgress,
         xp: nextXp,
         level: nextLevel,
         coins: prev.coins + coinsEarned,
@@ -358,25 +368,30 @@ export default function App() {
 
   const handleNextLevel = () => {
     if (!activeLevelConfig) return;
-    const done = new Set(profile.completedCategories || []);
-    const order: ('easy' | 'medium' | 'hard' | 'extreme')[] = ['easy', 'medium', 'hard', 'extreme'];
-    const bothStarterDone = done.has('easy') && done.has('medium');
-    const nextCat = order.find(cat => {
-      if (done.has(cat)) return false;
-      if ((cat === 'hard' || cat === 'extreme') && !bothStarterDone) return false;
-      return true;
-    });
-    if (!nextCat) {
-      setPage('number-guess');
+    const cat = activeLevelConfig.category;
+    if (cat) {
+      const total = CATEGORY_CONFIG[cat].totalLevels;
+      if (activeLevelConfig.levelNumber < total) {
+        setActiveLevelConfig(buildCategoryLevelConfig(cat, activeLevelConfig.levelNumber + 1));
+        setGameKey(k => k + 1);
+      } else {
+        setPage('number-guess');
+      }
       return;
     }
-    setActiveLevelConfig(buildCategoryLevelConfig(nextCat));
-    setGameKey(k => k + 1);
+    setPage('number-guess');
   };
 
   const handleRetry = () => {
     if (!activeLevelConfig) return;
-    const freshConfig = activeLevelConfig.levelNumber > 0 
+    if (activeLevelConfig.category) {
+      setActiveLevelConfig(
+        buildCategoryLevelConfig(activeLevelConfig.category, activeLevelConfig.levelNumber)
+      );
+      setGameKey(k => k + 1);
+      return;
+    }
+    const freshConfig = activeLevelConfig.levelNumber > 0
       ? generateLevelConfig(activeLevelConfig.levelNumber)
       : {
           ...activeLevelConfig,
@@ -711,6 +726,7 @@ export default function App() {
                 <NumberGuessMenu
                   highestLevel={profile.highestLevelUnlocked}
                   completedCategories={profile.completedCategories || []}
+                  categoryProgress={profile.categoryProgress}
                   language={profile.language}
                   onStartGame={handleLaunchGuessGame}
                   onBack={() => setPage('lobby')}

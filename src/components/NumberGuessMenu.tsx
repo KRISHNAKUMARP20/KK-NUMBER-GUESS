@@ -4,11 +4,17 @@ import { Timer, Heart, ShieldAlert, Award, Lock } from 'lucide-react';
 import { LevelConfig } from '../types';
 import { soundFx } from '../utils/audio';
 import { AppLanguage, t } from '../utils/i18n';
-import { buildCategoryLevelConfig, GuessCategory } from '../utils/levelEngine';
+import { buildCategoryLevelConfig, CATEGORY_CONFIG, GuessCategory } from '../utils/levelEngine';
 
 interface NumberGuessMenuProps {
   highestLevel: number;
   completedCategories?: ('easy' | 'medium' | 'hard' | 'extreme')[];
+  categoryProgress?: {
+    easy: number;
+    medium: number;
+    hard: number;
+    extreme: number;
+  };
   language?: AppLanguage;
   onStartGame: (config: LevelConfig) => void;
   onBack: () => void;
@@ -17,20 +23,27 @@ interface NumberGuessMenuProps {
 export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
   highestLevel,
   completedCategories = [],
+  categoryProgress = { easy: 0, medium: 0, hard: 0, extreme: 0 },
   language = 'en',
   onStartGame,
   onBack,
 }) => {
   const launchPreset = (diff: GuessCategory) => {
     soundFx.playClick(600);
-    onStartGame(buildCategoryLevelConfig(diff));
+    const completedInCat = categoryProgress[diff] ?? 0;
+    const nextLevel = Math.min(CATEGORY_CONFIG[diff].totalLevels, completedInCat + 1);
+    onStartGame(buildCategoryLevelConfig(diff, nextLevel));
   };
 
   const claimedSet = new Set(completedCategories);
-  const easyDone = claimedSet.has('easy');
-  const mediumDone = claimedSet.has('medium');
-  const hardDone = claimedSet.has('hard');
-  const extremeDone = claimedSet.has('extreme');
+  const easyProg = categoryProgress.easy ?? 0;
+  const mediumProg = categoryProgress.medium ?? 0;
+  const hardProg = categoryProgress.hard ?? 0;
+  const extremeProg = categoryProgress.extreme ?? 0;
+  const easyDone = claimedSet.has('easy') || easyProg >= CATEGORY_CONFIG.easy.totalLevels;
+  const mediumDone = claimedSet.has('medium') || mediumProg >= CATEGORY_CONFIG.medium.totalLevels;
+  const hardDone = claimedSet.has('hard') || hardProg >= CATEGORY_CONFIG.hard.totalLevels;
+  const extremeDone = claimedSet.has('extreme') || extremeProg >= CATEGORY_CONFIG.extreme.totalLevels;
   const remainingTwoUnlocked = easyDone && mediumDone;
   const totalBonusClaimed = claimedSet.size * 5;
   const allCategoriesDone = easyDone && mediumDone && hardDone && extremeDone;
@@ -117,7 +130,9 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'kinderQuest')}</h3>
-            <p className="text-xs text-slate-400 mt-1">{t(language, 'range')}: 1 - 50</p>
+            <p className="text-xs text-slate-400 mt-1">
+              {t(language, 'range')}: 1 - 50 • {t(language, 'level')} {easyProg} / 50
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-emerald-300 font-mono mt-1">
             <span className="flex items-center gap-1"><Heart className="w-3.5 h-3.5 fill-emerald-500/30" /> 8 {t(language, 'hearts')}</span>
@@ -145,7 +160,9 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'adeptThinker')}</h3>
-            <p className="text-xs text-slate-400 mt-1">{t(language, 'range')}: 1 - 250</p>
+            <p className="text-xs text-slate-400 mt-1">
+              {t(language, 'range')}: 1 - 250 • {t(language, 'level')} {mediumProg} / 250
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-blue-300 font-mono mt-1">
             <span className="flex items-center gap-1"><Heart className="w-3.5 h-3.5 fill-blue-500/30" /> 6 {t(language, 'hearts')}</span>
@@ -177,7 +194,9 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'logicianQuest')}</h3>
-            <p className="text-xs text-slate-400 mt-1">{t(language, 'range')}: 1 - 1000</p>
+            <p className="text-xs text-slate-400 mt-1">
+              {t(language, 'range')}: 1 - 1000 • {t(language, 'level')} {hardProg} / 1000
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-purple-300 font-mono mt-1">
             <span className="flex items-center gap-1"><Heart className="w-3.5 h-3.5 fill-purple-500/30" /> 5 {t(language, 'hearts')}</span>
@@ -209,7 +228,9 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'mindBreaker')}</h3>
-            <p className="text-xs text-slate-400 mt-1">{t(language, 'range')}: 1 - 5000</p>
+            <p className="text-xs text-slate-400 mt-1">
+              {t(language, 'range')}: 1 - 5000 • {t(language, 'level')} {extremeProg} / 5000
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-rose-300 font-mono mt-1">
             <span className="flex items-center gap-1"><Heart className="w-3.5 h-3.5 fill-rose-500/30" /> 5 {t(language, 'hearts')}</span>

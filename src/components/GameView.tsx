@@ -4,7 +4,7 @@ import confetti from 'canvas-confetti';
 import { Heart, ArrowUp, ArrowDown, Home, Crown, Trophy, Lightbulb, Clock } from 'lucide-react';
 import { LevelConfig, GuessRecord } from '../types';
 import { soundFx } from '../utils/audio';
-import { getProximity, getLevelClue, TOTAL_LEVELS } from '../utils/levelEngine';
+import { getProximity, getLevelClue, TOTAL_LEVELS, CATEGORY_CONFIG } from '../utils/levelEngine';
 import { AppLanguage, t } from '../utils/i18n';
 
 interface GameViewProps {
@@ -193,7 +193,10 @@ export const GameView: React.FC<GameViewProps> = ({
     return () => clearTimeout(t);
   }, [status, resultShown]);
 
-  const isFinalLevel = levelConfig.levelNumber >= TOTAL_LEVELS;
+  const totalForMode = levelConfig.category
+    ? CATEGORY_CONFIG[levelConfig.category].totalLevels
+    : TOTAL_LEVELS;
+  const isFinalLevel = levelConfig.levelNumber >= totalForMode;
   const lastFeedback = guessHistory[0]?.feedback;
 
   const feedbackStyles =
@@ -220,7 +223,11 @@ export const GameView: React.FC<GameViewProps> = ({
           <motion.div
             className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-700 text-white font-black font-mono text-xs shadow-lg"
           >
-            {levelConfig.levelNumber > 0 ? `LEVEL ${levelConfig.levelNumber}` : 'CUSTOM'}
+            {levelConfig.levelNumber > 0
+              ? levelConfig.category
+                ? `LEVEL ${levelConfig.levelNumber} / ${totalForMode}`
+                : `LEVEL ${levelConfig.levelNumber}`
+              : 'CUSTOM'}
           </motion.div>
           {levelConfig.isBoss && (
             <span className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">
@@ -408,7 +415,22 @@ export const GameView: React.FC<GameViewProps> = ({
                     The number was <b className="text-emerald-300">{levelConfig.targetNumber}</b>
                   </p>
                   {isFinalLevel ? (
-                    <p className="mt-3 text-xs font-bold text-amber-300">You beat all levels!</p>
+                    <>
+                      <p className="mt-3 text-xs font-bold text-amber-300">
+                        {levelConfig.category
+                          ? `Category Completed! +5 Free 💡 Bonus!`
+                          : 'You beat all levels!'}
+                      </p>
+                      <button
+                        onClick={() => {
+                          soundFx.playClick(600);
+                          onNextLevel();
+                        }}
+                        className="mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black uppercase text-xs cursor-pointer"
+                      >
+                        Continue →
+                      </button>
+                    </>
                   ) : (
                     <button
                       onClick={() => {

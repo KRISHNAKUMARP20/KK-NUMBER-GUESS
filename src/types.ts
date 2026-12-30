@@ -6,6 +6,7 @@ export interface LevelConfig {
   maxHearts: number;
   isBoss: boolean;
   timerSeconds?: number;
+  category?: 'easy' | 'medium' | 'hard' | 'extreme';
 }
 
 export interface GuessRecord {
@@ -57,6 +58,12 @@ export interface PlayerProfile {
   unlockedAvatars: string[];
   hintTokens: number;
   completedCategories: ('easy' | 'medium' | 'hard' | 'extreme')[];
+  categoryProgress: {
+    easy: number;
+    medium: number;
+    hard: number;
+    extreme: number;
+  };
   progress: ProgressStats;
   parentPin: string;
   screenTimeLimitMinutes: number; // parent control

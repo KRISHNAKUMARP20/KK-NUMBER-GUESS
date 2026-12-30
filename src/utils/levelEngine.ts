@@ -4,45 +4,30 @@ export const TOTAL_LEVELS = 10000;
 
 export type GuessCategory = 'easy' | 'medium' | 'hard' | 'extreme';
 
-export function buildCategoryLevelConfig(diff: GuessCategory): LevelConfig {
-  if (diff === 'easy') {
-    return {
-      levelNumber: 1,
-      minRange: 1,
-      maxRange: 50,
-      targetNumber: Math.floor(Math.random() * 50) + 1,
-      maxHearts: 8,
-      isBoss: false,
-    };
-  }
-  if (diff === 'medium') {
-    return {
-      levelNumber: 2,
-      minRange: 1,
-      maxRange: 250,
-      targetNumber: Math.floor(Math.random() * 250) + 1,
-      maxHearts: 6,
-      isBoss: false,
-    };
-  }
-  if (diff === 'hard') {
-    return {
-      levelNumber: 3,
-      minRange: 1,
-      maxRange: 1000,
-      targetNumber: Math.floor(Math.random() * 1000) + 1,
-      maxHearts: 5,
-      isBoss: false,
-    };
-  }
+export const CATEGORY_CONFIG: Record<
+  GuessCategory,
+  { totalLevels: number; minRange: number; maxRange: number; maxHearts: number; timerSeconds?: number }
+> = {
+  easy: { totalLevels: 50, minRange: 1, maxRange: 50, maxHearts: 8 },
+  medium: { totalLevels: 250, minRange: 1, maxRange: 250, maxHearts: 6 },
+  hard: { totalLevels: 1000, minRange: 1, maxRange: 1000, maxHearts: 5 },
+  extreme: { totalLevels: 5000, minRange: 1, maxRange: 5000, maxHearts: 5, timerSeconds: 45 },
+};
+
+export function buildCategoryLevelConfig(diff: GuessCategory, levelNumber = 1): LevelConfig {
+  const cfg = CATEGORY_CONFIG[diff];
+  const clampedLevel = Math.max(1, Math.min(cfg.totalLevels, levelNumber));
+  const targetNumber = Math.floor(Math.random() * cfg.maxRange) + cfg.minRange;
+  const isBoss = diff === 'extreme' || clampedLevel % 25 === 0 || clampedLevel === cfg.totalLevels;
   return {
-    levelNumber: 4,
-    minRange: 1,
-    maxRange: 5000,
-    targetNumber: Math.floor(Math.random() * 5000) + 1,
-    maxHearts: 5,
-    isBoss: true,
-    timerSeconds: 45,
+    levelNumber: clampedLevel,
+    minRange: cfg.minRange,
+    maxRange: cfg.maxRange,
+    targetNumber,
+    maxHearts: cfg.maxHearts,
+    isBoss,
+    timerSeconds: cfg.timerSeconds,
+    category: diff,
   };
 }
 
