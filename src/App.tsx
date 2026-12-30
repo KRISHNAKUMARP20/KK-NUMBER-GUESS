@@ -9,7 +9,7 @@ import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import RewardsShopView from './components/RewardsShopView';
 import InfoGuideView from './components/InfoGuideView';
 import { t } from './utils/i18n';
-import { generateLevelConfig } from './utils/levelEngine';
+import { buildCategoryLevelConfig, generateLevelConfig } from './utils/levelEngine';
 
 import { ParticleBackground } from './components/ParticleBackground';
 import { LobbyView } from './components/LobbyView';
@@ -358,9 +358,19 @@ export default function App() {
 
   const handleNextLevel = () => {
     if (!activeLevelConfig) return;
-    const nextLvl = Math.min(10000, activeLevelConfig.levelNumber + 1);
-    const nextConfig = generateLevelConfig(nextLvl);
-    setActiveLevelConfig(nextConfig);
+    const done = new Set(profile.completedCategories || []);
+    const order: ('easy' | 'medium' | 'hard' | 'extreme')[] = ['easy', 'medium', 'hard', 'extreme'];
+    const bothStarterDone = done.has('easy') && done.has('medium');
+    const nextCat = order.find(cat => {
+      if (done.has(cat)) return false;
+      if ((cat === 'hard' || cat === 'extreme') && !bothStarterDone) return false;
+      return true;
+    });
+    if (!nextCat) {
+      setPage('number-guess');
+      return;
+    }
+    setActiveLevelConfig(buildCategoryLevelConfig(nextCat));
     setGameKey(k => k + 1);
   };
 

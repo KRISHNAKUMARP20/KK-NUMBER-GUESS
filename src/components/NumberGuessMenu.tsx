@@ -4,6 +4,7 @@ import { Timer, Heart, ShieldAlert, Award, Lock } from 'lucide-react';
 import { LevelConfig } from '../types';
 import { soundFx } from '../utils/audio';
 import { AppLanguage, t } from '../utils/i18n';
+import { buildCategoryLevelConfig, GuessCategory } from '../utils/levelEngine';
 
 interface NumberGuessMenuProps {
   highestLevel: number;
@@ -20,56 +21,17 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
   onStartGame,
   onBack,
 }) => {
-  const launchPreset = (diff: 'easy' | 'medium' | 'hard' | 'extreme') => {
+  const launchPreset = (diff: GuessCategory) => {
     soundFx.playClick(600);
-    let config: LevelConfig;
-
-    if (diff === 'easy') {
-      config = {
-        levelNumber: 1,
-        minRange: 1,
-        maxRange: 50,
-        targetNumber: Math.floor(Math.random() * 50) + 1,
-        maxHearts: 8,
-        isBoss: false,
-      };
-    } else if (diff === 'medium') {
-      config = {
-        levelNumber: 2,
-        minRange: 1,
-        maxRange: 250,
-        targetNumber: Math.floor(Math.random() * 250) + 1,
-        maxHearts: 6,
-        isBoss: false,
-      };
-    } else if (diff === 'hard') {
-      config = {
-        levelNumber: 3,
-        minRange: 1,
-        maxRange: 1000,
-        targetNumber: Math.floor(Math.random() * 1000) + 1,
-        maxHearts: 5,
-        isBoss: false,
-      };
-    } else {
-      config = {
-        levelNumber: 4,
-        minRange: 1,
-        maxRange: 5000,
-        targetNumber: Math.floor(Math.random() * 5000) + 1,
-        maxHearts: 5,
-        isBoss: true,
-        timerSeconds: 45,
-      };
-    }
-    onStartGame(config);
+    onStartGame(buildCategoryLevelConfig(diff));
   };
 
   const claimedSet = new Set(completedCategories);
-  const easyDone = claimedSet.has('easy') || highestLevel > 1;
-  const mediumDone = claimedSet.has('medium') || highestLevel > 2;
-  const hardDone = claimedSet.has('hard') || highestLevel > 3;
-  const extremeDone = claimedSet.has('extreme') || highestLevel > 4;
+  const easyDone = claimedSet.has('easy');
+  const mediumDone = claimedSet.has('medium');
+  const hardDone = claimedSet.has('hard');
+  const extremeDone = claimedSet.has('extreme');
+  const remainingTwoUnlocked = easyDone && mediumDone;
   const totalBonusClaimed = claimedSet.size * 5;
   const allCategoriesDone = easyDone && mediumDone && hardDone && extremeDone;
 
@@ -124,7 +86,15 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
         >
           {allCategoriesDone
             ? `✓ All Completed`
-            : `${t(language, 'resumeNext')}: ${t(language, 'level')} ${highestLevel} →`}
+            : `${t(language, 'resumeNext')}: ${
+                !easyDone
+                  ? t(language, 'easy')
+                  : !mediumDone
+                  ? t(language, 'medium')
+                  : !hardDone
+                  ? t(language, 'hard')
+                  : t(language, 'extreme')
+              } →`}
         </button>
       </div>
 
@@ -160,22 +130,18 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Medium */}
         <motion.div
-          whileHover={easyDone && !mediumDone ? { scale: 1.02 } : undefined}
-          onClick={() => easyDone && !mediumDone && launchPreset('medium')}
+          whileHover={!mediumDone ? { scale: 1.02 } : undefined}
+          onClick={() => !mediumDone && launchPreset('medium')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-blue-950/40 to-slate-900/70 border border-blue-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            !easyDone
-              ? 'opacity-50 cursor-not-allowed grayscale'
-              : mediumDone
-              ? 'opacity-65 cursor-not-allowed'
-              : 'hover:border-blue-500/40 cursor-pointer'
+            mediumDone ? 'opacity-65 cursor-not-allowed' : 'hover:border-blue-500/40 cursor-pointer'
           }`}
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {t(language, 'medium')} {!easyDone ? '🔒' : mediumDone ? '✓' : ''}
+              {t(language, 'medium')} {mediumDone ? '✓' : ''}
             </span>
-            {!easyDone ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-blue-400" />}
+            <Award className="w-5 h-5 text-blue-400" />
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'adeptThinker')}</h3>
@@ -192,10 +158,10 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Hard */}
         <motion.div
-          whileHover={mediumDone && !hardDone ? { scale: 1.02 } : undefined}
-          onClick={() => mediumDone && !hardDone && launchPreset('hard')}
+          whileHover={remainingTwoUnlocked && !hardDone ? { scale: 1.02 } : undefined}
+          onClick={() => remainingTwoUnlocked && !hardDone && launchPreset('hard')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-purple-950/40 to-slate-900/70 border border-purple-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            !mediumDone
+            !remainingTwoUnlocked
               ? 'opacity-50 cursor-not-allowed grayscale'
               : hardDone
               ? 'opacity-65 cursor-not-allowed'
@@ -205,9 +171,9 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              {t(language, 'hard')} {!mediumDone ? '🔒' : hardDone ? '✓' : ''}
+              {t(language, 'hard')} {!remainingTwoUnlocked ? '🔒' : hardDone ? '✓' : ''}
             </span>
-            {!mediumDone ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-purple-400" />}
+            {!remainingTwoUnlocked ? <Lock className="w-5 h-5 text-slate-400" /> : <Award className="w-5 h-5 text-purple-400" />}
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'logicianQuest')}</h3>
@@ -224,10 +190,10 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
 
         {/* Extreme */}
         <motion.div
-          whileHover={hardDone && !extremeDone ? { scale: 1.02 } : undefined}
-          onClick={() => hardDone && !extremeDone && launchPreset('extreme')}
+          whileHover={remainingTwoUnlocked && !extremeDone ? { scale: 1.02 } : undefined}
+          onClick={() => remainingTwoUnlocked && !extremeDone && launchPreset('extreme')}
           className={`p-5 rounded-2xl bg-gradient-to-br from-rose-950/40 to-slate-900/70 border border-rose-500/20 transition flex flex-col gap-3 group relative overflow-hidden ${
-            !hardDone
+            !remainingTwoUnlocked
               ? 'opacity-50 cursor-not-allowed grayscale'
               : extremeDone
               ? 'opacity-65 cursor-not-allowed'
@@ -236,10 +202,10 @@ export const NumberGuessMenu: React.FC<NumberGuessMenuProps> = ({
         >
           <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform" />
           <div className="flex items-center justify-between gap-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-500/30 ${hardDone && !extremeDone ? 'animate-pulse' : ''}`}>
-              {t(language, 'extreme')} {!hardDone ? '🔒' : extremeDone ? '✓' : ''}
+            <span className={`px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-500/30 ${remainingTwoUnlocked && !extremeDone ? 'animate-pulse' : ''}`}>
+              {t(language, 'extreme')} {!remainingTwoUnlocked ? '🔒' : extremeDone ? '✓' : ''}
             </span>
-            {!hardDone ? <Lock className="w-5 h-5 text-slate-400" /> : <ShieldAlert className={`w-5 h-5 text-rose-400 ${!extremeDone ? 'animate-bounce' : ''}`} />}
+            {!remainingTwoUnlocked ? <Lock className="w-5 h-5 text-slate-400" /> : <ShieldAlert className={`w-5 h-5 text-rose-400 ${!extremeDone ? 'animate-bounce' : ''}`} />}
           </div>
           <div>
             <h3 className="text-lg font-black text-white">{t(language, 'mindBreaker')}</h3>

@@ -2,6 +2,50 @@ import { LevelConfig } from '../types';
 
 export const TOTAL_LEVELS = 10000;
 
+export type GuessCategory = 'easy' | 'medium' | 'hard' | 'extreme';
+
+export function buildCategoryLevelConfig(diff: GuessCategory): LevelConfig {
+  if (diff === 'easy') {
+    return {
+      levelNumber: 1,
+      minRange: 1,
+      maxRange: 50,
+      targetNumber: Math.floor(Math.random() * 50) + 1,
+      maxHearts: 8,
+      isBoss: false,
+    };
+  }
+  if (diff === 'medium') {
+    return {
+      levelNumber: 2,
+      minRange: 1,
+      maxRange: 250,
+      targetNumber: Math.floor(Math.random() * 250) + 1,
+      maxHearts: 6,
+      isBoss: false,
+    };
+  }
+  if (diff === 'hard') {
+    return {
+      levelNumber: 3,
+      minRange: 1,
+      maxRange: 1000,
+      targetNumber: Math.floor(Math.random() * 1000) + 1,
+      maxHearts: 5,
+      isBoss: false,
+    };
+  }
+  return {
+    levelNumber: 4,
+    minRange: 1,
+    maxRange: 5000,
+    targetNumber: Math.floor(Math.random() * 5000) + 1,
+    maxHearts: 5,
+    isBoss: true,
+    timerSeconds: 45,
+  };
+}
+
 export function generateLevelConfig(levelNumber: number): LevelConfig {
   const clampedLevel = Math.max(1, Math.min(TOTAL_LEVELS, levelNumber));
 

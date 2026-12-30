@@ -54,11 +54,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   const lang = profile.language;
   const completedCats = new Set(profile.completedCategories || []);
-  const tierPreview: { id: 'easy' | 'medium' | 'hard' | 'extreme'; labelKey: string; minLvl: number }[] = [
-    { id: 'easy', labelKey: 'easy', minLvl: 1 },
-    { id: 'medium', labelKey: 'medium', minLvl: 1 },
-    { id: 'hard', labelKey: 'hard', minLvl: 2 },
-    { id: 'extreme', labelKey: 'extreme', minLvl: 3 },
+  const bothStarterDone = completedCats.has('easy') && completedCats.has('medium');
+  const tierPreview: { id: 'easy' | 'medium' | 'hard' | 'extreme'; labelKey: string; unlocked: boolean }[] = [
+    { id: 'easy', labelKey: 'easy', unlocked: true },
+    { id: 'medium', labelKey: 'medium', unlocked: true },
+    { id: 'hard', labelKey: 'hard', unlocked: bothStarterDone },
+    { id: 'extreme', labelKey: 'extreme', unlocked: bothStarterDone },
   ];
 
   const CORE_MODES = [
@@ -301,9 +302,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   {t(lang, 'numberGuessDesc')}
                 </p>
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mt-3">
-                  {tierPreview.map((tier, idx) => {
+                  {tierPreview.map((tier) => {
                     const done = completedCats.has(tier.id);
-                    const unlocked = idx === 0 || profile.highestLevelUnlocked >= tier.minLvl;
+                    const unlocked = tier.unlocked;
                     return (
                       <span
                         key={tier.id}
