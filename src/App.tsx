@@ -487,12 +487,21 @@ export default function App() {
 
   // Reset profile completely
   const handleResetData = () => {
-    localStorage.removeItem('kk_logged_in');
-    localStorage.removeItem('kk_active_page');
+    const trimmed = profile.name?.trim().toLowerCase();
+    const keysToRemove: string[] = ['kk_logged_in', 'kk_active_page', 'kkguess_profile_v4', 'kkguess_profile_v3'];
+    if (trimmed) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(`kk_user_${trimmed}_`)) {
+          keysToRemove.push(k);
+        }
+      }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
     if (firebaseAuth) {
       signOut(firebaseAuth).catch(() => {});
     }
-    setProfile(DEFAULT_PROFILE);
+    setProfile({ ...DEFAULT_PROFILE });
     setPage('home');
   };
 

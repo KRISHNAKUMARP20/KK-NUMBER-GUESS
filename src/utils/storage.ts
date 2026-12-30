@@ -1,7 +1,8 @@
 import { PlayerProfile } from '../types';
 import { STARTER_AVATARS } from './rewards';
 
-const PROFILE_KEY = 'kkguess_profile_v3';
+const PROFILE_KEY = 'kkguess_profile_v4';
+const LEGACY_MIGRATION_KEY = 'kk_v4_clean';
 
 export const DEFAULT_PROFILE: PlayerProfile = {
   id: '',
@@ -49,6 +50,17 @@ export const DEFAULT_PROFILE: PlayerProfile = {
 
 export function loadProfile(): PlayerProfile {
   try {
+    if (localStorage.getItem(LEGACY_MIGRATION_KEY) !== '1') {
+      localStorage.removeItem('kkguess_profile_v3');
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('kk_user_')) keysToRemove.push(k);
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(LEGACY_MIGRATION_KEY, '1');
+    }
+
     const data = localStorage.getItem(PROFILE_KEY);
     if (data) {
       const parsed = JSON.parse(data);
