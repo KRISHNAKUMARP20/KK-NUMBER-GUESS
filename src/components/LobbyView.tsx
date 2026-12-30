@@ -15,7 +15,6 @@ import {
   BookOpen,
   Play,
   Sparkles,
-  Download,
 } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
@@ -42,7 +41,6 @@ interface LobbyViewProps {
 export const LobbyView: React.FC<LobbyViewProps> = ({
   profile,
   onSelectPage,
-  onInstall,
   onLogout,
 }) => {
   const launchPage = (pageName: Parameters<LobbyViewProps['onSelectPage']>[0]) => {
@@ -184,18 +182,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             >
               🔥 {profile.streak}d
             </div>
-          )}
-
-          {onInstall && (
-            <button
-              type="button"
-              onClick={onInstall}
-              className="p-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 transition cursor-pointer"
-              title="Install App"
-              aria-label="Install App"
-            >
-              <Download className="w-4 h-4" />
-            </button>
           )}
 
           <button
