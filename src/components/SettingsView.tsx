@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Volume2, VolumeX, Music, Moon, Sun, Globe, RotateCcw, Eye } from 'lucide-react';
+import { Volume2, VolumeX, Music, Moon, Sun, Globe, RotateCcw, Download, Upload } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 import { AppLanguage, LANGUAGE_LABELS, t } from '../utils/i18n';
+import { exportProfileBackup, importProfileBackup } from '../utils/storage';
 
 interface SettingsViewProps {
   profile: PlayerProfile;
@@ -13,6 +14,7 @@ interface SettingsViewProps {
     darkMode?: boolean;
     language?: AppLanguage;
   }) => void;
+  onImportProfile?: (profile: PlayerProfile) => void;
   onResetData: () => void;
   onBack: () => void;
 }
@@ -20,9 +22,47 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   profile,
   onUpdateSettings,
+  onImportProfile,
   onResetData,
   onBack,
 }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  const handleExportBackup = () => {
+    soundFx.playClick(650);
+    const json = exportProfileBackup(profile);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kk-mindforge-backup-${(profile.name || 'player').toLowerCase().replace(/\s+/g, '-')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMsg('Backup file exported!');
+    setTimeout(() => setBackupMsg(null), 2500);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportProfile) return;
+    try {
+      const text = await file.text();
+      const restored = importProfileBackup(text);
+      if (!restored) {
+        setBackupMsg('Invalid or corrupted backup file.');
+        return;
+      }
+      soundFx.playCorrect();
+      onImportProfile(restored);
+      setBackupMsg('Progress restored from backup!');
+    } catch {
+      setBackupMsg('Failed to read backup file.');
+    } finally {
+      e.target.value = '';
+      setTimeout(() => setBackupMsg(null), 3000);
+    }
+  };
 
   const toggleSound = () => {
     const nextVal = !profile.soundEnabled;
@@ -145,6 +185,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               ))}
             </select>
           </div>
+        </div>
+
+        {/* Backup & Restore */}
+        <div className="border-t border-white/5 pt-4 flex flex-col gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="py-3 px-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Export Backup
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="py-3 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Upload className="w-3.5 h-3.5" /> Restore Backup
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+          {backupMsg && (
+            <p className="text-xs font-bold text-center text-cyan-300">{backupMsg}</p>
+          )}
         </div>
 
         {/* Data Reset */}

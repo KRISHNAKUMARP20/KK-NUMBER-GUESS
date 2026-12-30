@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PlayerProfile, LevelConfig } from './types';
-import { loadProfile, saveProfile, DEFAULT_PROFILE } from './utils/storage';
+import {
+  loadProfile,
+  saveProfile,
+  DEFAULT_PROFILE,
+  normalizeProfile,
+  saveUserRecord,
+  loadUserRecord,
+} from './utils/storage';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
@@ -112,38 +119,35 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       if (!user) return;
       const displayName = user.displayName || user.email?.split('@')[0] || 'Student';
-      const userKey = `kk_user_${displayName.toLowerCase()}_`;
-      let restored: PlayerProfile | null = null;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(userKey)) {
-          try {
-            restored = JSON.parse(localStorage.getItem(key) || '') as PlayerProfile;
-            break;
-          } catch {
-            // ignore
+      let restored: PlayerProfile | null = loadUserRecord(`kk_uid_${user.uid}`);
+
+      if (!restored) {
+        const userKey = `kk_user_${displayName.toLowerCase()}_`;
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(userKey)) {
+            restored = loadUserRecord(key);
+            if (restored) break;
           }
         }
       }
+
       if (restored) {
-        setProfile({
-          ...DEFAULT_PROFILE,
-          ...restored,
-          id: user.uid,
-          name: restored.name || displayName,
-          unlockedAvatars:
-            Array.isArray(restored.unlockedAvatars) && restored.unlockedAvatars.length > 0
-              ? Array.from(new Set([...DEFAULT_PROFILE.unlockedAvatars, ...restored.unlockedAvatars]))
-              : [...DEFAULT_PROFILE.unlockedAvatars],
-          hintTokens:
-            typeof restored.hintTokens === 'number' ? restored.hintTokens : DEFAULT_PROFILE.hintTokens,
-        });
+        setProfile(
+          normalizeProfile({
+            ...restored,
+            id: user.uid,
+            name: restored.name || displayName,
+          })
+        );
       } else {
-        setProfile({
-          ...DEFAULT_PROFILE,
-          id: user.uid,
-          name: displayName,
-        });
+        setProfile(
+          normalizeProfile({
+            ...DEFAULT_PROFILE,
+            id: user.uid,
+            name: displayName,
+          })
+        );
       }
       localStorage.setItem('kk_logged_in', 'true');
       setPage(prev => (prev === 'home' ? 'lobby' : prev));
@@ -201,8 +205,7 @@ export default function App() {
       setWelcomeName(profile.name || '');
       setWelcomeDob(profile.dateOfBirth || '');
       if (profile.name?.trim()) {
-        const userKey = `kk_user_${profile.name.trim().toLowerCase()}_${profile.dateOfBirth || ''}`;
-        localStorage.setItem(userKey, JSON.stringify(profile));
+        saveUserRecord(profile);
       }
     }
   }, [profile]);
@@ -213,39 +216,22 @@ export default function App() {
     if (!trimmedName) return;
     soundFx.playCorrect();
 
-    if (trimmedName.toLowerCase() === 'krishnakumar' && welcomeDob === '1010-10-10') {
-      setPage('admin');
-      return;
-    }
-
     const userKey = `kk_user_${trimmedName.toLowerCase()}_${welcomeDob}`;
-    const savedUser = localStorage.getItem(userKey);
+    const savedUser = loadUserRecord(userKey);
     localStorage.setItem('kk_logged_in', 'true');
     if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser) as Partial<PlayerProfile>;
-        setProfile({
-          ...DEFAULT_PROFILE,
-          ...parsed,
-          unlockedAvatars:
-            Array.isArray(parsed.unlockedAvatars) && parsed.unlockedAvatars.length > 0
-              ? Array.from(new Set([...DEFAULT_PROFILE.unlockedAvatars, ...parsed.unlockedAvatars]))
-              : [...DEFAULT_PROFILE.unlockedAvatars],
-          hintTokens:
-            typeof parsed.hintTokens === 'number' ? parsed.hintTokens : DEFAULT_PROFILE.hintTokens,
-        });
-        setPage('lobby');
-        return;
-      } catch {
-        // Fallback to updating current profile
-      }
+      setProfile(savedUser);
+      setPage('lobby');
+      return;
     }
-    setProfile({
-      ...DEFAULT_PROFILE,
-      id: `${trimmedName.toLowerCase().replace(/\s+/g, '-')}-${welcomeDob || 'guest'}`,
-      name: trimmedName,
-      dateOfBirth: welcomeDob,
-    });
+    setProfile(
+      normalizeProfile({
+        ...DEFAULT_PROFILE,
+        id: `${trimmedName.toLowerCase().replace(/\s+/g, '-')}-${welcomeDob || 'guest'}`,
+        name: trimmedName,
+        dateOfBirth: welcomeDob,
+      })
+    );
     setPage('lobby');
   };
 
@@ -488,7 +474,16 @@ export default function App() {
   // Reset profile completely
   const handleResetData = () => {
     const trimmed = profile.name?.trim().toLowerCase();
-    const keysToRemove: string[] = ['kk_logged_in', 'kk_active_page', 'kkguess_profile_v4', 'kkguess_profile_v3'];
+    const keysToRemove: string[] = [
+      'kk_logged_in',
+      'kk_active_page',
+      'kkguess_profile_v4',
+      'kkguess_profile_v4_bak',
+      'kkguess_profile_v3',
+    ];
+    if (profile.id?.trim()) {
+      keysToRemove.push(`kk_uid_${profile.id.trim()}`);
+    }
     if (trimmed) {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -501,7 +496,7 @@ export default function App() {
     if (firebaseAuth) {
       signOut(firebaseAuth).catch(() => {});
     }
-    setProfile({ ...DEFAULT_PROFILE });
+    setProfile(normalizeProfile({ ...DEFAULT_PROFILE }));
     setPage('home');
   };
 
@@ -710,6 +705,9 @@ export default function App() {
                   onSelectPage={setPage}
                   onInstall={installPrompt ? handleInstall : undefined}
                   onLogout={() => {
+                    if (profile.name?.trim()) {
+                      saveUserRecord(profile);
+                    }
                     localStorage.removeItem('kk_logged_in');
                     localStorage.removeItem('kk_active_page');
                     if (Capacitor.isNativePlatform()) {
@@ -718,6 +716,7 @@ export default function App() {
                     if (firebaseAuth) {
                       signOut(firebaseAuth).catch(() => {});
                     }
+                    setProfile(normalizeProfile({ ...DEFAULT_PROFILE }));
                     setPage('home');
                   }}
                 />
@@ -879,6 +878,7 @@ export default function App() {
                 <SettingsView
                   profile={profile}
                   onUpdateSettings={settings => setProfile(p => ({ ...p, ...settings }))}
+                  onImportProfile={imported => setProfile(imported)}
                   onResetData={handleResetData}
                   onBack={() => setPage('lobby')}
                 />

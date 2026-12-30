@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Shield, Key, Search, Trash2, ArrowLeft, Database, Wifi, UserCheck, Award } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
+import { parseStoredProfile } from '../utils/storage';
 import { firebaseAuth, googleProvider, isFirebaseConfigured } from '../utils/firebaseClient';
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
@@ -70,24 +71,20 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
 
   const fetchProfiles = async () => {
     setLoading(true);
-    const localProfiles: any[] = [];
+    const localProfiles: Partial<PlayerProfile>[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('kk_user_')) {
-        try {
-          const parsed = JSON.parse(localStorage.getItem(key) || '');
-          if (parsed && parsed.name) {
-            localProfiles.push(parsed);
-          }
-        } catch {
-          // ignore invalid JSON
+      if (key && (key.startsWith('kk_user_') || key.startsWith('kk_uid_'))) {
+        const parsed = parseStoredProfile(localStorage.getItem(key));
+        if (parsed && parsed.name) {
+          localProfiles.push(parsed);
         }
       }
     }
 
-    const mergedMap = new Map<string, any>();
+    const mergedMap = new Map<string, Partial<PlayerProfile>>();
     for (const p of localProfiles) {
-      mergedMap.set(p.id || p.name, p);
+      mergedMap.set(p.id || p.name || '', p);
     }
     setProfiles(Array.from(mergedMap.values()));
     setLoading(false);
@@ -98,14 +95,10 @@ export const AdminModeView: React.FC<AdminModeViewProps> = ({ onBack }) => {
     soundFx.playClick(600);
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('kk_user_')) {
-        try {
-          const parsed = JSON.parse(localStorage.getItem(key) || '');
-          if (parsed?.id === id || parsed?.name === id) {
-            localStorage.removeItem(key);
-          }
-        } catch {
-          // ignore
+      if (key && (key.startsWith('kk_user_') || key.startsWith('kk_uid_'))) {
+        const parsed = parseStoredProfile(localStorage.getItem(key));
+        if (parsed?.id === id || parsed?.name === id) {
+          localStorage.removeItem(key);
         }
       }
     }
