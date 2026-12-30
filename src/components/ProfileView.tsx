@@ -4,6 +4,7 @@ import { User, Stars, Coins, Flame, Award, Edit } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
 import { ALL_AVATARS, SHOP_AVATAR_ITEMS, STARTER_AVATARS } from '../utils/rewards';
+import { t } from '../utils/i18n';
 
 interface ProfileViewProps {
   profile: PlayerProfile;
@@ -96,7 +97,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div>
           <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
-            Select Avatar Mascot
+            {t(profile.language, 'selectMascot')}
           </label>
           <div className="grid grid-cols-5 sm:grid-cols-8 gap-2.5">
             {ALL_AVATARS.map(emoji => {

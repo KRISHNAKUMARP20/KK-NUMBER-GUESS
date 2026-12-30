@@ -4,6 +4,7 @@ import { ArrowLeft, Coins, Lightbulb, Lock, Check, Sparkles, ShoppingBag } from 
 import { PlayerProfile } from '../types';
 import { SHOP_AVATAR_ITEMS, HINT_PACK_ITEMS } from '../utils/rewards';
 import { soundFx } from '../utils/audio';
+import { t } from '../utils/i18n';
 
 interface RewardsShopViewProps {
   profile: PlayerProfile;
@@ -22,6 +23,7 @@ export const RewardsShopView: React.FC<RewardsShopViewProps> = ({
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
   const unlockedSet = new Set(profile.unlockedAvatars || []);
+  const lang = profile.language;
 
   const flashNotice = (msg: string) => {
     setNotice(msg);
@@ -39,26 +41,26 @@ export const RewardsShopView: React.FC<RewardsShopViewProps> = ({
           }}
           className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
         >
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t(lang, 'back')}
         </button>
 
         <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs font-black text-amber-300">
-            <Lightbulb className="w-4 h-4" /> {profile.hintTokens ?? 0} Hints
+            <Lightbulb className="w-4 h-4" /> {profile.hintTokens ?? 0} {t(lang, 'hints')}
           </div>
           <div className="flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/30 px-3 py-1.5 rounded-xl text-xs font-black text-yellow-300">
-            <Coins className="w-4 h-4" /> {profile.coins} Coins
+            <Coins className="w-4 h-4" /> {profile.coins} {t(lang, 'coins')}
           </div>
         </div>
       </div>
 
       <div className="text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-black uppercase tracking-widest mb-2">
-          <ShoppingBag className="w-3.5 h-3.5" /> Rewards Store
+          <ShoppingBag className="w-3.5 h-3.5" /> {t(lang, 'rewardsStore')}
         </div>
-        <h2 className="text-2xl sm:text-3xl font-black text-white">Spend Earned Coins</h2>
+        <h2 className="text-2xl sm:text-3xl font-black text-white">{t(lang, 'spendCoins')}</h2>
         <p className="text-xs sm:text-sm text-slate-400 mt-1">
-          Earn Coins by winning Number Guess levels, Maths Academy quizzes, and Daily Challenges.
+          {t(lang, 'spendCoinsDesc')}
         </p>
       </div>
 
@@ -78,9 +80,9 @@ export const RewardsShopView: React.FC<RewardsShopViewProps> = ({
           <div className="flex items-center gap-2">
             <Lightbulb className="w-5 h-5 text-amber-400" />
             <div>
-              <h3 className="text-base font-black text-white">Logic Hint Tokens</h3>
+              <h3 className="text-base font-black text-white">{t(lang, 'logicHintsTitle')}</h3>
               <p className="text-xs text-slate-400">
-                Use a Hint Token inside Number Guess levels to narrow the target range.
+                {t(lang, 'logicHintsDesc')}
               </p>
             </div>
           </div>
@@ -131,9 +133,9 @@ export const RewardsShopView: React.FC<RewardsShopViewProps> = ({
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-purple-400" />
           <div>
-            <h3 className="text-base font-black text-white">Exclusive Hero Mascots</h3>
+            <h3 className="text-base font-black text-white">{t(lang, 'heroMascotsTitle')}</h3>
             <p className="text-xs text-slate-400">
-              Unlock rare avatars and equip them across your profile and lobby card.
+              {t(lang, 'heroMascotsDesc')}
             </p>
           </div>
         </div>

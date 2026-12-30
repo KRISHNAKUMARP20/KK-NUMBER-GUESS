@@ -55,13 +55,14 @@ export interface PlayerProfile {
   achievements: string[]; // unlocked achievement IDs
   unlockedAvatars: string[];
   hintTokens: number;
+  completedCategories: ('easy' | 'medium' | 'hard' | 'extreme')[];
   progress: ProgressStats;
   parentPin: string;
   screenTimeLimitMinutes: number; // parent control
   soundEnabled: boolean;
   musicEnabled: boolean;
   darkMode: boolean;
-  language: 'en' | 'es' | 'hi';
+  language: 'en' | 'ta' | 'ml' | 'hi';
   dateOfBirth?: string;
   allowedBrowsers?: string[];
   restrictedBrowserAccess?: boolean;

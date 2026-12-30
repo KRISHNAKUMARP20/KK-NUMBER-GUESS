@@ -8,6 +8,7 @@ import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import RewardsShopView from './components/RewardsShopView';
 import InfoGuideView from './components/InfoGuideView';
+import { t } from './utils/i18n';
 import { generateLevelConfig } from './utils/levelEngine';
 
 import { ParticleBackground } from './components/ParticleBackground';
@@ -302,11 +303,27 @@ export default function App() {
         nextHighest = Math.min(10000, prev.highestLevelUnlocked + 1);
       }
 
-      // Gamification rewards on winning a number guess
+      // Gamification rewards on winning a number guess + 5 free bulbs per completed category (20 total)
+      const categoryMap: Record<number, 'easy' | 'medium' | 'hard' | 'extreme'> = {
+        1: 'easy',
+        2: 'medium',
+        3: 'hard',
+        4: 'extreme',
+      };
+      const completedCat =
+        won && activeLevelConfig ? categoryMap[activeLevelConfig.levelNumber] : undefined;
+      const prevCompleted = prev.completedCategories || [];
+      const isFirstCatCompletion = Boolean(completedCat && !prevCompleted.includes(completedCat));
+      const bonusCategoryHints = isFirstCatCompletion ? 5 : 0;
+      const nextCompletedCategories =
+        isFirstCatCompletion && completedCat
+          ? [...prevCompleted, completedCat]
+          : prevCompleted;
+
       let xpEarned = won ? 50 : 10;
       let coinsEarned = won ? 10 : 0;
       let starsEarned = won ? 1 : 0;
-      let hintsEarned = won ? 1 : 0;
+      let hintsEarned = (won ? 1 : 0) + bonusCategoryHints;
 
       let nextXp = prev.xp + xpEarned;
       let nextLevel = prev.level;
@@ -322,6 +339,7 @@ export default function App() {
         wins: nextWins,
         losses: nextLosses,
         highestLevelUnlocked: nextHighest,
+        completedCategories: nextCompletedCategories,
         xp: nextXp,
         level: nextLevel,
         coins: prev.coins + coinsEarned,
@@ -538,21 +556,21 @@ export default function App() {
                   <form onSubmit={handleLandingSubmit} className="flex flex-col gap-5 border-t border-cyan-500/15 pt-6">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
-                        Student Name
+                        {t(profile.language, 'studentNameLabel')}
                       </label>
                       <input
                         type="text"
                         required
                         value={welcomeName}
                         onChange={e => setWelcomeName(e.target.value)}
-                        placeholder="Enter your name"
+                        placeholder={t(profile.language, 'studentNamePlaceholder')}
                         className="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 font-bold"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-bold text-cyan-300/80 uppercase tracking-widest">
-                        Date of Birth
+                        {t(profile.language, 'dobLabel')}
                       </label>
                       <input
                         type="date"
@@ -571,7 +589,7 @@ export default function App() {
                       type="submit"
                       className="w-full py-4 mt-2 rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-teal-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm uppercase tracking-widest transition cursor-pointer shadow-lg shadow-cyan-500/25"
                     >
-                      Enter Academy
+                      {t(profile.language, 'enterGameBtn')}
                     </motion.button>
                   </form>
 
@@ -679,6 +697,8 @@ export default function App() {
               >
                 <NumberGuessMenu
                   highestLevel={profile.highestLevelUnlocked}
+                  completedCategories={profile.completedCategories || []}
+                  language={profile.language}
                   onStartGame={handleLaunchGuessGame}
                   onBack={() => setPage('lobby')}
                 />
@@ -695,6 +715,7 @@ export default function App() {
                 <GameView
                   levelConfig={activeLevelConfig}
                   hintTokens={profile.hintTokens}
+                  language={profile.language}
                   onUseHint={() =>
                     setProfile(p => ({ ...p, hintTokens: Math.max(0, (p.hintTokens ?? 0) - 1) }))
                   }
@@ -870,6 +891,7 @@ export default function App() {
                 className="w-full"
               >
                 <InfoGuideView
+                  language={profile.language}
                   onBack={() =>
                     setPage(localStorage.getItem('kk_logged_in') === 'true' ? 'lobby' : 'home')
                   }

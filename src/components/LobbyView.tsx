@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
+import { t } from '../utils/i18n';
 
 interface LobbyViewProps {
   profile: PlayerProfile;
@@ -51,12 +52,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const xpNeeded = Math.max(100, profile.level * 100);
   const xpPercent = Math.min(100, Math.round((profile.xp / xpNeeded) * 100));
 
+  const lang = profile.language;
+
   const CORE_MODES = [
     {
       id: 'maths' as const,
-      title: 'Maths Academy',
-      desc: '20+ interactive math topics & quizzes',
-      badge: 'Practice',
+      title: t(lang, 'mathsAcademy'),
+      desc: t(lang, 'mathsDesc'),
+      badge: t(lang, 'practice'),
       icon: <Award className="w-7 h-7 text-emerald-300" />,
       style:
         'from-emerald-500/20 via-slate-900/90 to-slate-950 border-emerald-400/30 hover:border-emerald-300/70',
@@ -64,9 +67,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     },
     {
       id: 'brain' as const,
-      title: 'Brain Games',
-      desc: 'Memory, pattern & speed challenges',
-      badge: 'Reflex',
+      title: t(lang, 'brainGames'),
+      desc: t(lang, 'brainDesc'),
+      badge: t(lang, 'reflex'),
       icon: <Brain className="w-7 h-7 text-fuchsia-300" />,
       style:
         'from-fuchsia-500/20 via-slate-900/90 to-slate-950 border-fuchsia-400/30 hover:border-fuchsia-300/70',
@@ -74,9 +77,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     },
     {
       id: 'daily' as const,
-      title: 'Daily Challenge',
-      desc: 'Keep your daily streak & bonus alive',
-      badge: 'Bonus',
+      title: t(lang, 'dailyChallenge'),
+      desc: t(lang, 'dailyDesc'),
+      badge: t(lang, 'bonus'),
       icon: <Calendar className="w-7 h-7 text-amber-300" />,
       style:
         'from-amber-500/20 via-slate-900/90 to-slate-950 border-amber-400/30 hover:border-amber-300/70',
@@ -87,29 +90,29 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const DOCK_ITEMS = [
     {
       id: 'shop' as const,
-      label: 'Rewards Shop',
-      sub: 'Mascots & Hints',
+      label: t(lang, 'rewardsShop'),
+      sub: t(lang, 'shopSub'),
       icon: <ShoppingBag className="w-5 h-5 text-amber-300" />,
       accent: 'hover:border-amber-400/50 bg-amber-500/10 border-amber-400/25',
     },
     {
       id: 'progress' as const,
-      label: 'Progress',
-      sub: 'Stats & Speed',
+      label: t(lang, 'progress'),
+      sub: t(lang, 'progressSub'),
       icon: <BarChart2 className="w-5 h-5 text-sky-300" />,
       accent: 'hover:border-sky-400/50 bg-sky-500/10 border-sky-400/25',
     },
     {
       id: 'achievements' as const,
-      label: 'Trophies',
-      sub: 'Badges Earned',
+      label: t(lang, 'trophies'),
+      sub: t(lang, 'trophiesSub'),
       icon: <Award className="w-5 h-5 text-yellow-300" />,
       accent: 'hover:border-yellow-400/50 bg-yellow-500/10 border-yellow-400/25',
     },
     {
       id: 'info' as const,
-      label: 'How to Play',
-      sub: 'Rules & Privacy',
+      label: t(lang, 'howToPlay'),
+      sub: t(lang, 'guideSub'),
       icon: <BookOpen className="w-5 h-5 text-teal-300" />,
       accent: 'hover:border-teal-400/50 bg-teal-500/10 border-teal-400/25',
     },
@@ -193,17 +196,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <div className="flex items-center justify-center gap-1.5 bg-black/50 px-3 py-2 rounded-xl border border-white/10 text-xs font-black text-amber-300">
             <span>💡</span>
             <span>{profile.hintTokens ?? 0}</span>
-            <span className="text-[10px] font-bold text-slate-400">Hints</span>
+            <span className="text-[10px] font-bold text-slate-400">{t(lang, 'hints')}</span>
           </div>
           <div className="flex items-center justify-center gap-1.5 bg-black/50 px-3 py-2 rounded-xl border border-white/10 text-xs font-black text-yellow-400">
             <Coins className="w-3.5 h-3.5 shrink-0" />
             <span>{profile.coins}</span>
-            <span className="text-[10px] font-bold text-slate-400">Coins</span>
+            <span className="text-[10px] font-bold text-slate-400">{t(lang, 'coins')}</span>
           </div>
           <div className="flex items-center justify-center gap-1.5 bg-black/50 px-3 py-2 rounded-xl border border-white/10 text-xs font-black text-amber-400">
             <Star className="w-3.5 h-3.5 fill-amber-400/20 shrink-0" />
             <span>{profile.stars}</span>
-            <span className="text-[10px] font-bold text-slate-400">Stars</span>
+            <span className="text-[10px] font-bold text-slate-400">{t(lang, 'stars')}</span>
           </div>
           {profile.streak > 0 && (
             <div className="flex items-center justify-center gap-1.5 bg-black/50 px-3 py-2 rounded-xl border border-white/10 text-xs font-black text-orange-400">
@@ -253,7 +256,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             🧠 KK MINDFORGE
           </motion.h1>
           <p className="text-slate-400 text-[11px] sm:text-xs font-bold uppercase tracking-[0.25em] mt-1.5">
-            Play • Think • Level Up
+            {t(lang, 'tagline')}
           </p>
         </div>
 
@@ -274,19 +277,19 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               </div>
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] sm:text-xs font-black uppercase tracking-widest text-cyan-200 mb-2">
-                  <Sparkles className="w-3.5 h-3.5" /> Level {profile.highestLevelUnlocked} / 10,000
+                  <Sparkles className="w-3.5 h-3.5" /> {t(lang, 'level')} {profile.highestLevelUnlocked} / 10,000
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  Number Guess Arena
+                  {t(lang, 'numberGuessArena')}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-xl">
-                  Crack secret numbers with math clues. Earn +1 ⭐, +10 🪙 &amp; +1 💡 every win!
+                  {t(lang, 'numberGuessDesc')}
                 </p>
               </div>
             </div>
 
             <div className="w-full md:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 text-slate-950 font-black text-sm sm:text-base uppercase tracking-widest shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 shrink-0 group-hover:brightness-110 transition">
-              <Play className="w-4 h-4 fill-slate-950" /> Play Now
+              <Play className="w-4 h-4 fill-slate-950" /> {t(lang, 'playNow')}
             </div>
           </div>
         </motion.div>

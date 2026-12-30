@@ -5,10 +5,12 @@ import { Heart, ArrowUp, ArrowDown, Home, Crown, Trophy, Lightbulb, Clock } from
 import { LevelConfig, GuessRecord } from '../types';
 import { soundFx } from '../utils/audio';
 import { getProximity, getLevelClue, TOTAL_LEVELS } from '../utils/levelEngine';
+import { AppLanguage, t } from '../utils/i18n';
 
 interface GameViewProps {
   levelConfig: LevelConfig;
   hintTokens?: number;
+  language?: AppLanguage;
   onUseHint?: () => void;
   onResult: (won: boolean) => void;
   onNextLevel: () => void;
@@ -19,6 +21,7 @@ interface GameViewProps {
 export const GameView: React.FC<GameViewProps> = ({
   levelConfig,
   hintTokens = 0,
+  language = 'en',
   onUseHint,
   onResult,
   onNextLevel,
@@ -276,7 +279,7 @@ export const GameView: React.FC<GameViewProps> = ({
             <div className="flex items-center gap-1.5">
               <Lightbulb className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
               <span className="text-[9px] font-black uppercase tracking-[0.25em] text-amber-300 font-mono">
-                Clue
+                {t(language, 'clue')}
               </span>
             </div>
             {onUseHint && status === 'playing' && !rangeHint && (
@@ -290,7 +293,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     : 'bg-white/5 text-slate-500 border-white/10 cursor-not-allowed'
                 }`}
               >
-                💡 Use Hint ({hintTokens})
+                💡 {t(language, 'useHint')} ({hintTokens})
               </button>
             )}
           </div>
@@ -354,7 +357,7 @@ export const GameView: React.FC<GameViewProps> = ({
             : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 text-white'
         }`}
       >
-        GUESS
+        {t(language, 'guessBtn')}
       </motion.button>
 
       {/* Guess history chips */}

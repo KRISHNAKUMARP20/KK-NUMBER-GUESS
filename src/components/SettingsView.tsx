@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Volume2, VolumeX, Music, Moon, Sun, Globe, RotateCcw, Eye } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundFx } from '../utils/audio';
+import { AppLanguage, LANGUAGE_LABELS, t } from '../utils/i18n';
 
 interface SettingsViewProps {
   profile: PlayerProfile;
@@ -10,7 +11,7 @@ interface SettingsViewProps {
     soundEnabled?: boolean;
     musicEnabled?: boolean;
     darkMode?: boolean;
-    language?: 'en' | 'es' | 'hi';
+    language?: AppLanguage;
   }) => void;
   onResetData: () => void;
   onBack: () => void;
@@ -47,10 +48,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const lang = e.target.value as 'en' | 'es' | 'hi';
+    const lang = e.target.value as AppLanguage;
     onUpdateSettings({ language: lang });
     soundFx.playClick(500);
   };
+
+  const lang = profile.language;
 
   const handleReset = () => {
     if (window.confirm('Are you sure you want to delete all stars, coins, and levels? This cannot be undone.')) {
@@ -70,17 +73,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           }}
           className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-bold text-sm cursor-pointer"
         >
-          ← Dashboard
+          ← {t(lang, 'dashboard')}
         </button>
-        <h2 className="text-xl font-black text-white">⚙️ App Settings</h2>
+        <h2 className="text-xl font-black text-white">⚙️ {t(lang, 'appSettings')}</h2>
       </div>
 
       <div className="p-6 rounded-3xl bg-slate-900 border border-white/10 flex flex-col gap-5 shadow-xl">
         {/* Sound FX */}
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-white">Sound Effects</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Tactile game buttons & results</p>
+            <h3 className="text-sm font-extrabold text-white">{t(lang, 'soundEffects')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t(lang, 'soundDesc')}</p>
           </div>
           <button
             onClick={toggleSound}
@@ -95,8 +98,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Music */}
         <div className="flex items-center justify-between border-t border-white/5 pt-4">
           <div>
-            <h3 className="text-sm font-extrabold text-white">Ambient Background Music</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Gentle learning audio synthesize</p>
+            <h3 className="text-sm font-extrabold text-white">{t(lang, 'ambientMusic')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t(lang, 'musicDesc')}</p>
           </div>
           <button
             onClick={toggleMusic}
@@ -111,8 +114,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Theme mode */}
         <div className="flex items-center justify-between border-t border-white/5 pt-4">
           <div>
-            <h3 className="text-sm font-extrabold text-white">Interface Styling</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Toggle between Dark / Light theme</p>
+            <h3 className="text-sm font-extrabold text-white">{t(lang, 'interfaceStyling')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t(lang, 'themeDesc')}</p>
           </div>
           <button
             onClick={toggleDark}
@@ -123,21 +126,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Language select */}
-        <div className="flex items-center justify-between border-t border-white/5 pt-4">
+        <div className="flex items-center justify-between border-t border-white/5 pt-4 gap-3">
           <div>
-            <h3 className="text-sm font-extrabold text-white">App Language</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Translate menus & guides</p>
+            <h3 className="text-sm font-extrabold text-white">{t(lang, 'appLanguage')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t(lang, 'langDesc')}</p>
           </div>
-          <div className="flex items-center gap-1.5 bg-black/40 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-bold text-white">
+          <div className="flex items-center gap-1.5 bg-black/40 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-bold text-white shrink-0">
             <Globe className="w-4 h-4 text-slate-400" />
             <select
               value={profile.language}
               onChange={handleLanguageChange}
               className="bg-transparent border-none text-white focus:outline-none cursor-pointer"
             >
-              <option value="en" className="bg-slate-900">English</option>
-              <option value="es" className="bg-slate-900">Español</option>
-              <option value="hi" className="bg-slate-900">हिन्दी</option>
+              {(Object.keys(LANGUAGE_LABELS) as AppLanguage[]).map(code => (
+                <option key={code} value={code} className="bg-slate-900">
+                  {LANGUAGE_LABELS[code]}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -150,7 +155,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={handleReset}
             className="w-full py-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-extrabold text-xs uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer transition"
           >
-            <RotateCcw className="w-4 h-4" /> Reset Progress Data
+            <RotateCcw className="w-4 h-4" /> {t(lang, 'resetProgress')}
           </motion.button>
         </div>
       </div>

@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, BookOpen, ShieldCheck, Gamepad2, Lightbulb, Lock, Trash2 } from 'lucide-react';
 import { soundFx } from '../utils/audio';
+import { AppLanguage, t } from '../utils/i18n';
 
 interface InfoGuideViewProps {
   onBack: () => void;
   initialTab?: 'howto' | 'privacy';
+  language?: AppLanguage;
 }
 
 export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
   onBack,
   initialTab = 'howto',
+  language = 'en',
 }) => {
   const [tab, setTab] = useState<'howto' | 'privacy'>(initialTab);
 
@@ -25,7 +28,7 @@ export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
           }}
           className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
         >
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t(language, 'back')}
         </button>
 
         <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
@@ -41,7 +44,7 @@ export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5" /> How to Play
+            <BookOpen className="w-3.5 h-3.5" /> {t(language, 'howToPlay')}
           </button>
           <button
             type="button"
@@ -55,7 +58,7 @@ export const InfoGuideView: React.FC<InfoGuideViewProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" /> Privacy Policy
+            <ShieldCheck className="w-3.5 h-3.5" /> {t(language, 'privacyPolicy')}
           </button>
         </div>
       </div>

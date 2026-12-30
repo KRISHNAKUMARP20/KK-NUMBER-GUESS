@@ -20,6 +20,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   achievements: [],
   unlockedAvatars: [...STARTER_AVATARS],
   hintTokens: 0,
+  completedCategories: [],
   progress: {
     totalQuestionsSolved: 0,
     correctAnswers: 0,
@@ -64,6 +65,16 @@ export function loadProfile(): PlayerProfile {
             ? Array.from(new Set([...STARTER_AVATARS, ...parsed.unlockedAvatars]))
             : [...STARTER_AVATARS],
         hintTokens: typeof parsed.hintTokens === 'number' ? parsed.hintTokens : DEFAULT_PROFILE.hintTokens,
+        completedCategories: Array.isArray(parsed.completedCategories)
+          ? parsed.completedCategories
+          : [],
+        language:
+          parsed.language === 'en' ||
+          parsed.language === 'ta' ||
+          parsed.language === 'ml' ||
+          parsed.language === 'hi'
+            ? parsed.language
+            : 'en',
       };
       if (!merged.id) {
         merged.id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);
