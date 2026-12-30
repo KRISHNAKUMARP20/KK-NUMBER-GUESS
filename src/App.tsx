@@ -461,7 +461,11 @@ export default function App() {
       {/* Floating stars particle field */}
       <ParticleBackground />
 
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full py-4">
+      <main
+        className={`relative z-10 flex-1 flex flex-col items-center w-full ${
+          page === 'lobby' ? 'justify-start pt-2 sm:pt-4 pb-6' : 'justify-center py-4'
+        }`}
+      >
         {isBrowserBlocked ? (
           <motion.div
             key="blocked"

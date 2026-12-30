@@ -116,135 +116,139 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-5">
-      {/* Top Game HUD Bar */}
+    <div className="w-full max-w-3xl mx-auto px-4 flex flex-col gap-4 sm:gap-5">
+      {/* Top Bar: Profile on Left, Settings & Logout pinned Top-Right */}
       <motion.header
-        initial={{ opacity: 0, y: -12 }}
+        initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-slate-950/85 border border-white/10 shadow-xl backdrop-blur-xl"
+        className="flex flex-col gap-3 p-3.5 sm:p-4 rounded-3xl bg-slate-950/85 border border-white/10 shadow-xl backdrop-blur-xl"
       >
-        {/* Left: Player Avatar & Level */}
-        <button
-          type="button"
-          onClick={() => launchPage('profile')}
-          className="flex items-center gap-3 text-left group cursor-pointer"
-          title="Edit Mascot & Profile"
-        >
-          <div className="relative text-2xl sm:text-3xl bg-white/5 group-hover:bg-white/10 rounded-2xl border border-white/15 w-11 h-11 flex items-center justify-center transition">
-            {profile.avatar}
-            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-indigo-600 text-[9px] font-black text-white border border-slate-950">
-              {profile.level}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <div className="font-black text-sm text-white truncate max-w-[130px] sm:max-w-[180px] flex items-center gap-1">
-              {profile.name || 'Player'}
-              <User className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition" />
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300"
-                  style={{ width: `${xpPercent}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-bold text-slate-400">
-                Lv.{profile.level}
-              </span>
-            </div>
-          </div>
-        </button>
-
-        {/* Right: Currency HUD + Top-Right Settings & Logout */}
-        <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
-          <div
-            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-amber-300"
-            title="Hint Bulbs"
-          >
-            💡 {profile.hintTokens ?? 0}
-          </div>
-          <div
-            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-yellow-400"
-            title="Coins"
-          >
-            <Coins className="w-3.5 h-3.5" /> {profile.coins}
-          </div>
-          <div
-            className="flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-amber-400"
-            title="Stars"
-          >
-            <Star className="w-3.5 h-3.5 fill-amber-400/20" /> {profile.stars}
-          </div>
-          {profile.streak > 0 && (
-            <div
-              className="hidden sm:flex items-center gap-1 bg-black/50 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-black text-orange-400"
-              title="Daily Streak"
-            >
-              🔥 {profile.streak}d
-            </div>
-          )}
-
+        <div className="flex items-center justify-between gap-3">
+          {/* Player Badge */}
           <button
             type="button"
-            onClick={() => launchPage('settings')}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 transition cursor-pointer"
-            title="Settings"
-            aria-label="Settings"
+            onClick={() => launchPage('profile')}
+            className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
+            title="Edit Mascot & Profile"
           >
-            <Settings className="w-4 h-4" />
+            <div className="relative text-2xl sm:text-3xl bg-white/5 group-hover:bg-white/10 rounded-2xl border border-white/15 w-11 h-11 flex items-center justify-center shrink-0 transition">
+              {profile.avatar}
+              <span className="absolute -bottom-1 -right-1 px-1.5 rounded-md bg-indigo-600 text-[9px] font-black text-white border border-slate-950">
+                {profile.level}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <div className="font-black text-sm text-white truncate flex items-center gap-1.5">
+                <span className="truncate">{profile.name || 'Player'}</span>
+                <User className="w-3 h-3 text-slate-400 shrink-0 opacity-0 group-hover:opacity-100 transition" />
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <div className="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300"
+                    style={{ width: `${xpPercent}%` }}
+                  />
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                  Lv.{profile.level}
+                </span>
+              </div>
+            </div>
           </button>
 
-          {onLogout && (
+          {/* Top-Right Controls: Settings + Logout */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                soundFx.playClick(500);
-                onLogout();
-              }}
-              className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
-              title="Logout"
-              aria-label="Logout"
+              onClick={() => launchPage('settings')}
+              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 transition cursor-pointer"
+              title="Settings"
+              aria-label="Settings"
             >
-              <LogOut className="w-4 h-4" />
+              <Settings className="w-4 h-4" />
             </button>
+
+            {onLogout && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFx.playClick(500);
+                  onLogout();
+                }}
+                className="p-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Evenly Aligned Resource Strip */}
+        <div
+          className={`grid gap-2 pt-2.5 border-t border-white/10 ${
+            profile.streak > 0 ? 'grid-cols-4' : 'grid-cols-3'
+          }`}
+        >
+          <div className="flex items-center justify-center gap-1.5 bg-black/45 px-2.5 py-2 rounded-xl border border-white/10 text-xs font-black text-amber-300">
+            <span>💡</span>
+            <span>{profile.hintTokens ?? 0}</span>
+            <span className="hidden sm:inline text-[10px] font-bold text-slate-400">Hints</span>
+          </div>
+          <div className="flex items-center justify-center gap-1.5 bg-black/45 px-2.5 py-2 rounded-xl border border-white/10 text-xs font-black text-yellow-400">
+            <Coins className="w-3.5 h-3.5 shrink-0" />
+            <span>{profile.coins}</span>
+            <span className="hidden sm:inline text-[10px] font-bold text-slate-400">Coins</span>
+          </div>
+          <div className="flex items-center justify-center gap-1.5 bg-black/45 px-2.5 py-2 rounded-xl border border-white/10 text-xs font-black text-amber-400">
+            <Star className="w-3.5 h-3.5 fill-amber-400/20 shrink-0" />
+            <span>{profile.stars}</span>
+            <span className="hidden sm:inline text-[10px] font-bold text-slate-400">Stars</span>
+          </div>
+          {profile.streak > 0 && (
+            <div className="flex items-center justify-center gap-1.5 bg-black/45 px-2.5 py-2 rounded-xl border border-white/10 text-xs font-black text-orange-400">
+              <span>🔥</span>
+              <span>{profile.streak}d</span>
+            </div>
           )}
         </div>
       </motion.header>
 
-      {/* Compact Game Title Banner */}
-      <div className="text-center pt-1">
+      {/* Compact Centered Title */}
+      <div className="text-center py-0.5">
         <motion.h1
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-3xl sm:text-4xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 select-none"
+          className="text-2xl sm:text-4xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 select-none"
         >
           🧠 KK MINDFORGE
         </motion.h1>
-        <p className="text-slate-400 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] mt-1">
+        <p className="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] mt-1">
           Play • Think • Level Up
         </p>
       </div>
 
-      {/* Center Featured Primary CTA: Number Guess */}
+      {/* Center Featured Play Card: Number Guess Arena */}
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={{ scale: 1.015, y: -3 }}
-        whileTap={{ scale: 0.985 }}
+        whileHover={{ scale: 1.01, y: -2 }}
+        whileTap={{ scale: 0.99 }}
         onClick={() => launchPage('number-guess')}
-        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-blue-600/30 via-indigo-900/60 to-slate-950 border border-cyan-400/40 shadow-2xl shadow-cyan-500/15 cursor-pointer group"
+        className="relative overflow-hidden rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-blue-600/30 via-indigo-900/60 to-slate-950 border border-cyan-400/40 shadow-2xl shadow-cyan-500/15 cursor-pointer group"
       >
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-cyan-400/15 rounded-full blur-3xl group-hover:bg-cyan-400/25 transition pointer-events-none" />
-        <div className="relative flex flex-col sm:flex-row items-center justify-between gap-5">
-          <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
-            <div className="p-4 rounded-2xl bg-cyan-500/20 border border-cyan-300/30 shadow-inner group-hover:scale-105 transition-transform">
-              <Target className="w-10 h-10 text-cyan-300" />
+        <div className="relative flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
+          <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="p-3.5 rounded-2xl bg-cyan-500/20 border border-cyan-300/30 shadow-inner group-hover:scale-105 transition-transform shrink-0">
+              <Target className="w-9 h-9 text-cyan-300" />
             </div>
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] font-black uppercase tracking-widest text-cyan-200 mb-1.5">
                 <Sparkles className="w-3 h-3" /> Level {profile.highestLevelUnlocked} / 10,000
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 Number Guess Arena
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
@@ -253,27 +257,27 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
           </div>
 
-          <div className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 text-slate-950 font-black text-sm uppercase tracking-widest shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 shrink-0 group-hover:brightness-110 transition">
+          <div className="w-full md:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 text-slate-950 font-black text-sm uppercase tracking-widest shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 shrink-0 group-hover:brightness-110 transition">
             <Play className="w-4 h-4 fill-slate-950" /> Play Now
           </div>
         </div>
       </motion.div>
 
-      {/* Core Game Modes Row */}
+      {/* Equal-Height Core Game Modes Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {CORE_MODES.map((mode, idx) => (
           <motion.div
             key={mode.id}
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 * (idx + 1) }}
-            whileHover={{ scale: 1.03, y: -4 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02, y: -3 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => launchPage(mode.id)}
-            className={`p-5 rounded-3xl bg-gradient-to-br border backdrop-blur-xl cursor-pointer flex flex-col justify-between gap-4 transition-all shadow-lg ${mode.style}`}
+            className={`h-full p-5 rounded-3xl bg-gradient-to-br border backdrop-blur-xl cursor-pointer flex flex-col justify-between gap-4 transition-all shadow-lg ${mode.style}`}
           >
-            <div className="flex items-center justify-between">
-              <div className="p-2.5 rounded-2xl bg-black/30 border border-white/10">
+            <div className="flex items-center justify-between gap-2">
+              <div className="p-2.5 rounded-2xl bg-black/30 border border-white/10 shrink-0">
                 {mode.icon}
               </div>
               <span
@@ -291,7 +295,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       </div>
 
       {/* Bottom Compact Utility Dock */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {DOCK_ITEMS.map(item => (
           <motion.button
             key={item.id}
@@ -299,7 +303,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => launchPage(item.id)}
-            className={`p-3.5 rounded-2xl border backdrop-blur-md flex items-center gap-3 text-left transition cursor-pointer ${item.accent}`}
+            className={`h-full p-3.5 rounded-2xl border backdrop-blur-md flex items-center gap-3 text-left transition cursor-pointer ${item.accent}`}
           >
             <div className="p-2 rounded-xl bg-black/35 border border-white/10 shrink-0">
               {item.icon}
