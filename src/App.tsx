@@ -138,12 +138,11 @@ export default function App() {
             typeof restored.hintTokens === 'number' ? restored.hintTokens : DEFAULT_PROFILE.hintTokens,
         });
       } else {
-        setProfile(prev => ({
-          ...prev,
+        setProfile({
+          ...DEFAULT_PROFILE,
           id: user.uid,
           name: displayName,
-          highestLevel: 0,
-        }));
+        });
       }
       localStorage.setItem('kk_logged_in', 'true');
       setPage(prev => (prev === 'home' ? 'lobby' : prev));
@@ -169,11 +168,11 @@ export default function App() {
         } else if (result.user) {
           const displayName = result.user.displayName || result.user.email?.split('@')[0] || 'Student';
           localStorage.setItem('kk_logged_in', 'true');
-          setProfile(prev => ({
-            ...prev,
-            id: result.user?.uid || prev.id || 'native-google-user',
+          setProfile({
+            ...DEFAULT_PROFILE,
+            id: result.user?.uid || 'native-google-user',
             name: displayName,
-          }));
+          });
           setPage('lobby');
         } else {
           setGoogleAuthError('Google sign-in returned no credentials. Please try again.');
@@ -240,13 +239,12 @@ export default function App() {
         // Fallback to updating current profile
       }
     }
-    setProfile(prev => ({
-      ...prev,
+    setProfile({
+      ...DEFAULT_PROFILE,
       id: `${trimmedName.toLowerCase().replace(/\s+/g, '-')}-${welcomeDob || 'guest'}`,
       name: trimmedName,
       dateOfBirth: welcomeDob,
-      highestLevel: 0,
-    }));
+    });
     setPage('lobby');
   };
 
@@ -306,8 +304,9 @@ export default function App() {
 
       // Gamification rewards on winning a number guess
       let xpEarned = won ? 50 : 10;
-      let coinsEarned = won ? 15 : 2;
-      let starsEarned = won ? 2 : 0;
+      let coinsEarned = won ? 10 : 0;
+      let starsEarned = won ? 1 : 0;
+      let hintsEarned = won ? 1 : 0;
 
       let nextXp = prev.xp + xpEarned;
       let nextLevel = prev.level;
@@ -327,6 +326,7 @@ export default function App() {
         level: nextLevel,
         coins: prev.coins + coinsEarned,
         stars: prev.stars + starsEarned,
+        hintTokens: (prev.hintTokens ?? 0) + hintsEarned,
         progress: {
           ...prev.progress,
           totalQuestionsSolved: prev.progress.totalQuestionsSolved + 1,
@@ -382,6 +382,7 @@ export default function App() {
         ...prev,
         coins: prev.coins + coins,
         stars: prev.stars + stars,
+        hintTokens: (prev.hintTokens ?? 0) + (correct ? 1 : 0),
         xp: nextXp,
         level: nextLevel,
         progress: {
@@ -424,6 +425,7 @@ export default function App() {
         ...prev,
         coins: prev.coins + 50,
         stars: prev.stars + 5,
+        hintTokens: (prev.hintTokens ?? 0) + 1,
         xp: nextXp,
         level: nextLevel,
         streak: nextStreak,

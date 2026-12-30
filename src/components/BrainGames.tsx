@@ -98,7 +98,7 @@ export const BrainGames: React.FC<BrainGamesProps> = ({
     
     // Add rewards
     if (isCorrect) {
-      onAddRewards(6, 1, 20, selectedGame || 'quick', true);
+      onAddRewards(10, 1, 20, selectedGame || 'quick', true);
     } else {
       onAddRewards(0, 0, 4, selectedGame || 'quick', false);
     }

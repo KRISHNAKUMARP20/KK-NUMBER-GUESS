@@ -63,7 +63,7 @@ export const MathsAcademy: React.FC<MathsAcademyProps> = ({
     
     // Add reward for each question
     if (correct) {
-      onAddRewards(5, 1, 15, selectedTopic || 'addition', true);
+      onAddRewards(10, 1, 15, selectedTopic || 'addition', true);
     } else {
       onAddRewards(0, 0, 3, selectedTopic || 'addition', false);
     }
